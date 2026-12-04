@@ -48,7 +48,7 @@
     "@mantine/hooks": "^9.7.5",
     "@mantine/notifications": "^9.7.5",
     "@opennextjs/aws": "^4.1.15",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "franc": "^6.2.0",
     "get-nonce": "1.0.1",
     "iso-639-3-to-1": "^1.0.0",
