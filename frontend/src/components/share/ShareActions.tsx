@@ -5,7 +5,6 @@ import { Button } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { Copy, ExternalLink, Share2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import twitterText from "twitter-text";
 import classes from "./ShareActions.module.css";
 
 type ShareActionsProps = {
@@ -18,16 +17,27 @@ type ShareActionsProps = {
 };
 
 const SHARE_SEPARATOR = "\n\n";
-// X's composer can exceed twitter-text's result; keep a conservative margin.
-const X_SHARE_WEIGHT_LIMIT = 256;
-const SHARE_TRUNCATION_GRAPHEME_MARGIN = 10;
+// Deliberately overcount instead of reproducing X's full text parser.
+// Leave 80 weighted characters of headroom below X's 280-character limit.
+const X_SHARE_WEIGHT_LIMIT = 200;
 
 function fitsXShareLimit(value: string) {
-  return twitterText.parseTweet(value).weightedLength <= X_SHARE_WEIGHT_LIMIT;
+  const tokens = value.match(/\s+|\S+/gu) ?? [];
+  const weight = tokens.reduce((total, token) => {
+    // Count every code point as two, including ZWJ/variation selectors.
+    const rawWeight = Array.from(token).length * 2;
+    // X shortens links to 23 characters. Reserve at least that much for
+    // tokens that could contain a URL, including bare/Unicode domains.
+    const tokenWeight = /[.:\u3002\uff0e\uff61]/u.test(token)
+      ? Math.max(23, rawWeight)
+      : rawWeight;
+    return total + tokenWeight;
+  }, 0);
+  return weight <= X_SHARE_WEIGHT_LIMIT;
 }
 
 function truncateForX(value: string, url: string) {
-  const normalized = value.replace(/\s+/g, " ").trim();
+  const normalized = value.normalize("NFC").replace(/\s+/g, " ").trim();
   if (fitsXShareLimit(`${normalized}${SHARE_SEPARATOR}${url}`)) return normalized;
 
   const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl
@@ -49,8 +59,7 @@ function truncateForX(value: string, url: string) {
     }
   }
 
-  const truncatedLength = Math.max(0, low - SHARE_TRUNCATION_GRAPHEME_MARGIN);
-  return truncatedLength > 0 ? `${graphemes.slice(0, truncatedLength).join("").trimEnd()}…` : "";
+  return low > 0 ? `${graphemes.slice(0, low).join("").trimEnd()}…` : "";
 }
 
 export function buildShareTextForX(text: string, fallbackText: string, url: string) {

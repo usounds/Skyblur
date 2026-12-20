@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import twitterText from "twitter-text";
 
 import { buildNativeShareData, buildShareTextForX } from "../ShareActions";
 
@@ -12,24 +11,20 @@ describe("buildShareTextForX", () => {
     expect(buildShareTextForX("   ", "Read on Skyblur", "https://skyblur.uk/post/example/1")).toBe("Read on Skyblur");
   });
 
-  it("uses X weighted counting and keeps a 10-character truncation margin", () => {
+  it("leaves ample room for Japanese text, the shared URL and an ellipsis", () => {
     const url = "https://skyblur.uk/post/example/1";
     const result = buildShareTextForX("あ".repeat(300), "fallback", url);
-    const completeText = `${result}\n\n${url}`;
-
-    expect(twitterText.parseTweet(completeText).weightedLength).toBeLessThanOrEqual(256);
-    expect(twitterText.parseTweet(`${result.slice(0, -1)}${"あ".repeat(10)}…\n\n${url}`).weightedLength).toBeLessThanOrEqual(256);
-    expect(twitterText.parseTweet(`${result.slice(0, -1)}${"あ".repeat(11)}…\n\n${url}`).weightedLength).toBeGreaterThan(256);
+    // URL: 33 code points, separator: 2, ellipsis: 1; all counted twice.
+    expect(result).toBe(`${"あ".repeat(64)}…`);
     expect(result.endsWith("…")).toBe(true);
   });
 
-  it("counts URLs as 23 regardless of their actual length", () => {
+  it("reserves additional room for longer shared URLs", () => {
     const shortUrl = "https://skyblur.uk/p/1";
     const longUrl = "https://skyblur.uk/post/example/1234567890";
 
-    expect(buildShareTextForX("あ".repeat(300), "fallback", shortUrl)).toHaveLength(
-      buildShareTextForX("あ".repeat(300), "fallback", longUrl).length,
-    );
+    expect(buildShareTextForX("あ".repeat(300), "fallback", longUrl).length).toBeLessThanOrEqual(
+      buildShareTextForX("あ".repeat(300), "fallback", shortUrl).length);
   });
 
   it("keeps the observed preview URL example within the composer margin", () => {
@@ -37,7 +32,23 @@ describe("buildShareTextForX", () => {
     const url = "https://preview.skyblur.uk/post/did:plc:rgdcflm4ylsl6udghmtblydc/3lxkkzkbdicf7";
     const result = buildShareTextForX(text, "fallback", url);
 
-    expect(twitterText.parseTweet(`${result}\n\n${url}`).weightedLength).toBeLessThanOrEqual(256);
+    expect(Array.from(`${result}\n\n${url}`).length * 2).toBeLessThanOrEqual(200);
+  });
+
+  it("overcounts ASCII too and normalizes combining characters", () => {
+    expect(buildShareTextForX("a".repeat(300), "fallback", "https://skyblur.uk/post/example/1")).toBe(`${"a".repeat(64)}…`);
+    expect(buildShareTextForX("cafe\u0301", "fallback", "https://skyblur.uk/p/1")).toBe("café");
+  });
+
+  it("keeps complete family emoji graphemes", () => {
+    const emoji = "👨‍👩‍👧‍👦";
+    const result = buildShareTextForX(emoji.repeat(50), "fallback", "https://skyblur.uk/p/1");
+    expect(result).toBe(`${emoji.repeat(10)}…`);
+  });
+
+  it("reserves 23 per short embedded URL", () => {
+    const result = buildShareTextForX("a.co ".repeat(50), "fallback", "https://skyblur.uk/p/1");
+    expect(result.split("a.co").length - 1).toBeLessThanOrEqual(7);
   });
 });
 

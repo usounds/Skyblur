@@ -1,6 +1,5 @@
 allowBuilds:
   '@atcute/time-ms': true
-  core-js: true
   esbuild: true
   sharp: true
   unrs-resolver: true
@@ -75,9 +74,14 @@ onlyBuiltDependencies:
   - unrs-resolver
 
 overrides:
+  # Next 16.5.3 supplies React/import rule-context compatibility. These exact
+  # plugins pass verify:eslint on ESLint 10.17; remove overrides when upstream
+  # peer declarations include ESLint 10. Keep all lint rules enabled.
+  'eslint-plugin-import@2.32.0>eslint:peer': ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9 || ^10.17.0
+  'eslint-plugin-jsx-a11y@6.10.2>eslint:peer': ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9 || ^10.17.0
+  'eslint-plugin-react@7.37.5>eslint:peer': ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7 || ^10.17.0
   # AppMantineProvider sets the nonce on the same get-nonce instance react-style-singleton reads.
   get-nonce: 1.0.1
-  '@atcute/bluesky': 4.0.14
   hono: ^4.12.23
   '@modelcontextprotocol/sdk': ^1.26.0
   fast-xml-parser: ^5.7.1
@@ -95,7 +99,6 @@ overrides:
   '@aws-sdk/middleware-endpoint-discovery': <=3.972.0
   '@aws-sdk/xml-builder': <=3.972.0
   '@emnapi/runtime': 1.11.2
-  '@smithy/core': 3.33.3
   '@smithy/signature-v4': <=5.6.9
   brace-expansion: 5.0.12
   qs: 6.17.1

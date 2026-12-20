@@ -1,5 +1,4 @@
 import { expect, test } from "./fixtures";
-import twitterText from "twitter-text";
 
 import { mockCurrentSessionScope, mockDid, mockHandle, mockOlderSessionScope, useLoggedInOAuthMock } from "./oauth-mock";
 
@@ -2345,7 +2344,7 @@ test("/console post list supports reveal, reaction, edit, and delete actions", a
   expect(sharedData?.text).toMatch(/\/post\//);
   expect(sharedData?.text).not.toContain("[secret]");
   expect(sharedData?.text).toContain("******");
-  expect(twitterText.parseTweet(sharedData?.text ?? "").weightedLength).toBeLessThanOrEqual(256);
+  expect(Array.from(sharedData?.text ?? "").length * 2).toBeLessThanOrEqual(200);
   await postMenuIcon.click();
   await page.getByRole("menuitem", { name: "Copy URL", exact: true }).click();
   const clipboardText = await page.evaluate(() => {
