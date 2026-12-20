@@ -6,16 +6,6 @@ allowBuilds:
 
 minimumReleaseAge: 1440
 
-# Next 16.5.3 supplies React/import rule-context compatibility. These exact
-# plugins pass verify:eslint on ESLint 10.17. Remove each allowance when its
-# upstream peer declaration includes ESLint 10. Avoid :peer override selectors:
-# the dependency installer used by pnpm dlx does not accept that syntax.
-peerDependencyRules:
-  allowedVersions:
-    'eslint-plugin-import@2.32.0>eslint': ^10.17.0
-    'eslint-plugin-jsx-a11y@6.10.2>eslint': ^10.17.0
-    'eslint-plugin-react@7.37.5>eslint': ^10.17.0
-
 minimumReleaseAgeExclude:
   - '@atpassport/client@0.2.1'
   - '@atpassport/client@0.2.0-b4'
@@ -84,6 +74,12 @@ onlyBuiltDependencies:
   - unrs-resolver
 
 overrides:
+  # Next 16.5.3 supplies React/import rule-context compatibility. These exact
+  # plugins pass verify:eslint on ESLint 10.17. Remove these overrides when
+  # upstream peers include ESLint 10. Use selectors supported by dlx's installer.
+  'eslint-plugin-import@2.32.0>eslint': ^10.17.0
+  'eslint-plugin-jsx-a11y@6.10.2>eslint': ^10.17.0
+  'eslint-plugin-react@7.37.5>eslint': ^10.17.0
   # AppMantineProvider sets the nonce on the same get-nonce instance react-style-singleton reads.
   get-nonce: 1.0.1
   hono: ^4.12.23
