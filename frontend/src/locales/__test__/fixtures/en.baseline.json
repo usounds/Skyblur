@@ -158,6 +158,7 @@
   "DeleteList_EncryptDescription": "This post is password protected. To view the unblurred text and additional, please enter the password and click 'Unlock'.",
   "DeleteList_DecryptButton": "Unlock",
   "DeleteList_DecryptRequired": "Password is required",
+  "DeleteList_EncryptedFetchFailed": "Could not retrieve the post. Please try again later.",
   "DeleteList_DecryptErrorMessage": "Incorrect password",
   "DeleteList_Edit": "Edit",
   "DeleteList_CopySkylurURL": "Copy Skyblur URL",

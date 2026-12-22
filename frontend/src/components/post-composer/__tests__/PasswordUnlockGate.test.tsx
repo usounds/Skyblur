@@ -17,8 +17,7 @@ vi.mock("@/state/Locale", () => ({
       PostComposer_PasswordUnlockDataMissing: "Password data is missing.",
       PostComposer_PasswordUnlockDescription: "Enter the password to edit this post.",
       PostComposer_PasswordUnlockTitle: "Edit password post",
-      Post_Restricted_ContentMissing: "The encrypted content could not be found.",
-      Post_Restricted_ListCheckFailed: "Could not decrypt the post.",
+      DeleteList_EncryptedFetchFailed: "Could not retrieve the post.",
     },
   }),
 }));
@@ -54,17 +53,20 @@ describe("PasswordUnlockGate", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows a password error when decrypting is rejected", async () => {
+  it.each([
+    [403, "Wrong password."],
+    [502, "Could not retrieve the post."],
+  ] as const)("distinguishes unlock errors for HTTP %i", async (status, message) => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,
-      status: 403,
+      status,
     } as Response);
 
     renderPasswordUnlockGate();
     await userEvent.type(screen.getByPlaceholderText("p@ssw0rd"), "bad-pass");
     await userEvent.click(screen.getByRole("button", { name: "Unlock" }));
 
-    expect(await screen.findByText("Wrong password.")).toBeVisible();
+    expect(await screen.findByText(message)).toBeVisible();
   });
 
   it("calls onUnlocked after successful decrypt without persisting an edit unlock draft", async () => {

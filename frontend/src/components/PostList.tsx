@@ -365,30 +365,20 @@ const AccountPostList: React.FC<PostListProps> = ({
                 );
 
             } else {
-                if (response.status == 403) {
-                    notifications.clean()
-                    notifications.show({
-                        title: 'Error',
-                        message: locale.DeleteList_DecryptErrorMessage,
-                        color: 'red',
-                        icon: <X />
-                    });
-                } else {
-                    notifications.clean()
-                    notifications.show({
-                        title: 'Error',
-                        message: locale.Common_SystemError,
-                        color: 'red',
-                        icon: <X />
-                    });
-                }
+                notifications.clean()
+                notifications.show({
+                    title: 'Error',
+                    message: response.status === 403 ? locale.DeleteList_DecryptErrorMessage : locale.DeleteList_EncryptedFetchFailed,
+                    color: 'red',
+                    icon: <X />
+                });
             }
-        } catch (e) {
+        } catch {
             if (!isCurrentRequest(generation)) return;
             notifications.clean()
             notifications.show({
                 title: 'Error',
-                message: 'Message:' + e,
+                message: locale.DeleteList_EncryptedFetchFailed,
                 color: 'red',
                 icon: <X />
             });

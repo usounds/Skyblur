@@ -480,7 +480,11 @@ describe('getPost API', () => {
         CryptHandler.getDecrypt.mockRejectedValue(new Error('Decrypt failed'));
 
         await handle(c);
-        expect(c.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Decrypt failed' }), 403);
+        expect(c.json).toHaveBeenCalledWith({ message: 'Decrypt failed.' }, 403);
+
+        vi.mocked(CryptHandler.getDecrypt).mockRejectedValue(new CryptHandler.BlobFetchError());
+        await handle(c);
+        expect(c.json).toHaveBeenCalledWith({ message: 'Cannot fetch encrypted content.' }, 502);
     });
 
     it('should handle password visibility - success', async () => {

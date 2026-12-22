@@ -244,6 +244,7 @@
     "encryptDescription": "This post is password protected. To view the unblurred text and additional, please enter the password and click 'Unlock'.",
     "decryptButton": "Unlock",
     "decryptRequired": "Password is required",
+    "encryptedFetchFailed": "Could not retrieve the post. Please try again later.",
     "decryptErrorMessage": "Incorrect password",
     "edit": "Edit",
     "copySkylurURL": "Copy Skyblur URL",

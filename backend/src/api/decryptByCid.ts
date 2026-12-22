@@ -1,5 +1,5 @@
 import { UkSkyblurPostDecryptByCid } from '@/lexicon/UkSkyblur'
-import { getDecrypt } from '@/logic/CryptHandler'
+import { BlobFetchError, getDecrypt } from '@/logic/CryptHandler'
 import { fetchServiceEndpoint } from '@/logic/JWTTokenHandler'
 import { Context } from 'hono'
 
@@ -91,8 +91,11 @@ export const handle = async (c: Context) => {
     try {
         const result = await getDecrypt(pds, repo, cid, password)
         return c.json(result)
-    } catch (e: any) {
-        return c.json({ message: e.message || "Decrypt failed." }, 403);
+    } catch (e) {
+        if (e instanceof BlobFetchError) {
+            return c.json({ message: 'Cannot fetch encrypted content.' }, 502);
+        }
+        return c.json({ message: 'Decrypt failed.' }, 403);
     }
 
 }

@@ -158,6 +158,7 @@
   "DeleteList_EncryptDescription": "この投稿はパスワードが設定されています。伏せた文字と補足を参照するにはパスワードを入力して「解除」してください。",
   "DeleteList_DecryptButton": "解除",
   "DeleteList_DecryptRequired": "パスワードは必須です",
+  "DeleteList_EncryptedFetchFailed": "投稿データを取得できませんでした。時間をおいて再度お試しください。",
   "DeleteList_DecryptErrorMessage": "パスワードが違います",
   "DeleteList_Edit": "編集",
   "DeleteList_CopySkylurURL": "Skyblur URLコピー",

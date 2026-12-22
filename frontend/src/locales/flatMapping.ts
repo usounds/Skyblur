@@ -159,6 +159,7 @@ export const localeFlatMapping = {
   "DeleteList_EncryptDescription": ["deleteList","encryptDescription"],
   "DeleteList_DecryptButton": ["deleteList","decryptButton"],
   "DeleteList_DecryptRequired": ["deleteList","decryptRequired"],
+  "DeleteList_EncryptedFetchFailed": ["deleteList","encryptedFetchFailed"],
   "DeleteList_DecryptErrorMessage": ["deleteList","decryptErrorMessage"],
   "DeleteList_Edit": ["deleteList","edit"],
   "DeleteList_CopySkylurURL": ["deleteList","copySkylurURL"],

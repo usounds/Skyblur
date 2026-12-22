@@ -180,7 +180,7 @@ type OAuthMockOptions = {
   postDetailVariant?: "public" | "password" | "authRequired" | "list" | "error";
   postDetailVisibility?: "login" | "followers" | "following" | "mutual" | "list";
   passwordEncryptBodyShape?: "ref-link" | "ref-string" | "cid" | "link" | "missing";
-  decryptStatus?: 200 | 403 | 500;
+  decryptStatus?: 200 | 403 | 500 | 502;
   encryptStatus?: 200 | 500;
   storeStatus?: 200 | 500;
   getPostStatus?: 200 | 500;
@@ -732,9 +732,9 @@ export async function useLoggedInOAuthMock(
         return;
       }
 
-      if (options.decryptStatus === 500) {
+      if (options.decryptStatus === 500 || options.decryptStatus === 502) {
         await route.fulfill({
-          status: 500,
+          status: options.decryptStatus,
           contentType: "application/json",
           body: JSON.stringify({ error: "ServerError" }),
         });

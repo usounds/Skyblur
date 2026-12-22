@@ -224,7 +224,11 @@ describe('decryptByCid API', () => {
         CryptHandler.getDecrypt.mockRejectedValue(new Error('Decrypt error'));
 
         await handle(c);
-        expect(c.json).toHaveBeenCalledWith({ message: 'Decrypt error' }, 403);
+        expect(c.json).toHaveBeenCalledWith({ message: 'Decrypt failed.' }, 403);
+
+        vi.mocked(CryptHandler.getDecrypt).mockRejectedValue(new CryptHandler.BlobFetchError());
+        await handle(c);
+        expect(c.json).toHaveBeenCalledWith({ message: 'Cannot fetch encrypted content.' }, 502);
     });
 
     it('should skip cache if DO stub is missing', async () => {

@@ -44,18 +44,34 @@ function buildValidatedUrl(pds: string, did: string, cid: string): string {
     }
 }
 
+export class BlobFetchError extends Error {}
+
+// Only Bluesky-hosted PDSes may redirect to their own public R2 bucket.
+function blueskyBlobLocation(source: string, location: string | null): string {
+    const host = new URL(source).hostname;
+    if (!location || !host.endsWith('.host.bsky.network')) throw new Error('Unexpected redirect');
+    const target = new URL(location);
+    const bucket = host.replaceAll('.', '-') + '-public';
+    if (target.protocol !== 'https:' || target.username || target.password || target.port
+        || target.hostname !== `${bucket}.8443bac20f1f475b04c034a0d98c7ed9.r2.cloudflarestorage.com`) {
+        throw new Error('Unexpected redirect target');
+    }
+    return target.href;
+}
+
 export async function getDecrypt(pds: string, repo: string, cid: string, password: string) {
     let decodedData
     //Blob取得
     try {
         const url = buildValidatedUrl(pds, repo, cid);
-        // Use the Workers global fetch network boundary, never a private/VPC
-        // binding. Do not follow redirects to unvalidated destinations.
-        const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15_000) });
-        if (!response.ok || (response.status >= 300 && response.status < 400)) {
-            console.log(`getDecrypt error ${url}`)
-            throw new Error(`Cannot get blob from ${url}`);
+        const options = { redirect: 'manual', signal: AbortSignal.timeout(15_000) } as const;
+        let response = await fetch(url, options);
+        if (response.status === 307) {
+            await response.body?.cancel();
+            const target = blueskyBlobLocation(url, response.headers.get('location'));
+            response = await fetch(target, options);
         }
+        if (!response.ok) throw new Error(`Cannot get blob from ${url}`);
 
         const blob = await response.blob();
         const arrayBuffer = await blob.arrayBuffer();
@@ -64,7 +80,7 @@ export async function getDecrypt(pds: string, repo: string, cid: string, passwor
         decodedData = new TextDecoder().decode(uint8Array);
 
     } catch (e) {
-        throw new Error('Cannot get blob. ' + e);
+        throw new BlobFetchError('Cannot get blob.', { cause: e });
     }
 
     try {

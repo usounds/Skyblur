@@ -68,6 +68,16 @@ export const PostPage = () => {
 
 
 
+    const showUnlockError = (status?: number) => {
+        notifications.show({
+            id: `post-unlock-${rkey}`,
+            title: 'Error',
+            message: status === 403 ? locale.DeleteList_DecryptErrorMessage : locale.DeleteList_EncryptedFetchFailed,
+            color: 'red',
+            icon: <X />
+        });
+    };
+
     const getPostData = async (passwordArg?: string, useAuthenticatedSession = false) => {
         /* istanbul ignore next -- The route cannot render without both dynamic segments. */
         if (!did || !rkey) return;
@@ -121,8 +131,6 @@ export const PostPage = () => {
                     listUri?: string
                 };
 
-                console.log("getPost success:", data);
-
                 // Set Metadata
                 if (data.createdAt) setPostDate(formatDateToLocale(data.createdAt));
                 if (data.visibility) setVisibility(data.visibility);
@@ -145,7 +153,7 @@ export const PostPage = () => {
                     // If we successfully got content with password, unlock logic
                     if (passwordArg) {
                         setIsDecrypt(true);
-                        setIsDecrypting(false);
+                        setEncryptKey("");
                         authenticatedRefetchKeyRef.current = `${did}/${rkey}/${loginDid}`;
                     }
                 } else {
@@ -223,16 +231,20 @@ export const PostPage = () => {
                     }
                 }
 
+            } else if (passwordArg) {
+                showUnlockError(res.status);
             } else {
                 setErrorMessage('Get Post Failed.');
             }
 
         } catch (e) {
             if (postFetchRequestIdRef.current !== requestId) return;
+            if (passwordArg) return showUnlockError();
             console.error("Failed to fetch post", e);
             setErrorMessage(String(e));
         } finally {
             if (postFetchRequestIdRef.current === requestId) {
+                if (passwordArg) setIsDecrypting(false);
                 setIsLoading(false);
                 setIsRestrictedFetchDone(true);
                 if (useAuthenticatedSession) {
@@ -359,6 +371,7 @@ export const PostPage = () => {
             });
             return
         }
+        notifications.hide(`post-unlock-${rkey}`);
         setIsDecrypting(true)
 
         // Use Unified getPostData with password

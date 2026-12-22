@@ -1388,6 +1388,17 @@ test("/post validates and unlocks password-protected detail content", async ({
   await expect(page.getByText("Password is required")).toBeVisible();
 
   const passwordInput = page.getByRole("textbox");
+  for (const [status, message] of [
+    [502, "Could not retrieve the post. Please try again later."],
+    [403, "Incorrect password"],
+  ] as const) {
+    await page.route("**/xrpc/uk.skyblur.post.getPost", route => route.fulfill({ status, json: {} }), { times: 1 });
+    await passwordInput.fill("秘密の漢字");
+    await page.getByRole("button", { name: "Unlock" }).click();
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    await expect(passwordInput).toHaveValue("秘密の漢字");
+    await expect(page.getByRole("button", { name: "Unlock" })).toBeEnabled();
+  }
   await passwordInput.fill("p@ssword");
   await expect(passwordInput).toHaveValue("p@ssword");
   await page.getByRole("button", { name: "Unlock" }).click();
@@ -2589,27 +2600,32 @@ test("/console post list reports missing password encrypt body cid", async ({
   await gotoAndSkipIfUnavailable(page, "/console");
   await expect(page.getByText("Password E2E")).toBeVisible();
   await page.locator("input").last().fill("p@ssword");
-  await page.getByRole("button", { name: "Unlock" }).click();
-  await expect(page.getByText("Message:Error: CID is missing.")).toBeVisible();
-});
-
-test("/console post list shows generic decrypt failures", async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  await useLoggedInOAuthMock(page, context, baseURL, {
-    postVariant: "password",
-    decryptStatus: 500,
+  const decryptRequests: string[] = [];
+  page.on("request", request => {
+    if (request.url().endsWith("/xrpc/uk.skyblur.post.decryptByCid")) decryptRequests.push(request.url());
   });
-
-  await gotoAndSkipIfUnavailable(page, "/console");
-  await expect(page.getByText("Password E2E")).toBeVisible();
-  await page.locator("input").last().fill("p@ssword");
   await page.getByRole("button", { name: "Unlock" }).click();
-
-  await expect(page.getByText("System error. Please try again later.")).toBeVisible();
+  await expect(page.getByText("Could not retrieve the post. Please try again later.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unlock" })).toBeEnabled();
+  expect(decryptRequests).toHaveLength(0);
 });
+
+for (const decryptStatus of [500, 502] as const) {
+  test(`/console post list shows retrieval failure on decrypt HTTP ${decryptStatus}`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await useLoggedInOAuthMock(page, context, baseURL, { postVariant: "password", decryptStatus });
+    await gotoAndSkipIfUnavailable(page, "/console");
+    await expect(page.getByText("Password E2E")).toBeVisible();
+    await page.locator("input").last().fill("p@ssword");
+    await page.getByRole("button", { name: "Unlock" }).click();
+
+    await expect(page.getByText("Could not retrieve the post. Please try again later.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Unlock" })).toBeEnabled();
+  });
+}
 
 test("/console post list fetches restricted post details", async ({
   page,
@@ -3018,7 +3034,7 @@ test("/console edit route validates password unlock failures", async ({
   await gotoAndSkipIfUnavailable(page, `/console/posts/${encodeURIComponent(mockDid)}/e2eblur/edit`);
   await page.getByPlaceholder("p@ssw0rd").fill("server-error");
   await page.getByRole("button", { name: "Unlock" }).click();
-  await expect(page.getByText("Content not found.")).toBeVisible();
+  await expect(page.getByText("Could not retrieve the post. Please try again later.")).toBeVisible();
 });
 
 test("/console restores and discards draft content in the create form", async ({

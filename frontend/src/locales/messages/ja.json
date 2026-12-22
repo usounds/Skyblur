@@ -244,6 +244,7 @@
     "encryptDescription": "この投稿はパスワードが設定されています。伏せた文字と補足を参照するにはパスワードを入力して「解除」してください。",
     "decryptButton": "解除",
     "decryptRequired": "パスワードは必須です",
+    "encryptedFetchFailed": "投稿データを取得できませんでした。時間をおいて再度お試しください。",
     "decryptErrorMessage": "パスワードが違います",
     "edit": "編集",
     "copySkylurURL": "Skyblur URLコピー",

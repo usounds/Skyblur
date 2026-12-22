@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { deriveKey, getDecrypt } from '../CryptHandler';
+import { BlobFetchError, deriveKey, getDecrypt } from '../CryptHandler';
 
 // Web Crypto API polyfill for Node environment if needed, 
 // but Vitest with environment: 'node' (v20+) usually has global crypto.
@@ -26,6 +26,9 @@ describe('CryptHandler', () => {
     });
 
     describe('getDecrypt', () => {
+        const storage = 'https://morel-us-east-host-bsky-network-public.8443bac20f1f475b04c034a0d98c7ed9.r2.cloudflarestorage.com';
+        const location = storage + '/blob?signature=a%2Fb';
+        const redirect = (url: string) => new Response(null, { status: 307, headers: { location: url } });
         it.each(['https://morel.us-east.host.bsky.network', 'https://pds.example.com/'])(
           'decrypts data from a federated PDS: %s', async (pds) => {
             // Mock fetch to return a specific blob
@@ -35,7 +38,7 @@ describe('CryptHandler', () => {
 
             // For the sake of this test, we will trust deriveKey works (tested above) and manually encrypt something.
 
-            const password = 'test-password';
+            const password = '秘密の漢字';
             const textToEncrypt = JSON.stringify({ text: 'Hello World', additional: 'Extra' });
             const salt = crypto.getRandomValues(new Uint8Array(16));
             const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -59,11 +62,14 @@ describe('CryptHandler', () => {
                 ok: true,
                 blob: async () => new Blob([blobContent])
             });
+            const hosted = pds.includes('bsky.network');
+            if (hosted) fetchMock.mockResolvedValueOnce(redirect(location));
             vi.stubGlobal('fetch', fetchMock);
 
             const result = await getDecrypt(pds, 'did:example:repo', 'bafy...', password);
 
-            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(fetchMock).toHaveBeenCalledTimes(hosted ? 2 : 1);
+            if (hosted) expect(fetchMock.mock.calls[1]).toEqual([location, fetchMock.mock.calls[0][1]]);
             const url = new URL(fetchMock.mock.calls[0][0]);
             expect(url.origin).toBe(new URL(pds).origin);
             expect(url.pathname).toBe('/xrpc/com.atproto.sync.getBlob');
@@ -73,6 +79,25 @@ describe('CryptHandler', () => {
             expect(result).toEqual({ text: 'Hello World', additional: 'Extra' });
         });
 
+        it.each(['https://127.0.0.1/', storage + '.example.org/', storage + ':8080/',
+            storage.replace('https:', 'http:'), storage.replace('morel', 'other'),
+            storage.replace('https://', 'https://user@'), '/relative', 'https://example.org/'])(
+            'blocks unexpected 307 target %s', async (target) => {
+                const request = vi.fn().mockResolvedValue(redirect(target));
+                vi.stubGlobal('fetch', request);
+                await expect(getDecrypt('https://morel.us-east.host.bsky.network', 'did:e', 'cid', 'pw'))
+                    .rejects.toBeInstanceOf(BlobFetchError);
+                expect(request).toHaveBeenCalledTimes(1);
+            });
+
+        it('stops after one redirect', async () => {
+            const request = vi.fn().mockResolvedValue(redirect(location));
+            vi.stubGlobal('fetch', request);
+            await expect(getDecrypt('https://morel.us-east.host.bsky.network', 'did:e', 'cid', 'pw'))
+                .rejects.toBeInstanceOf(BlobFetchError);
+            expect(request).toHaveBeenCalledTimes(2);
+        });
+
         it('should throw error if fetch fails', async () => {
             const fetchMock = vi.fn().mockResolvedValue({
                 ok: false
@@ -80,7 +105,7 @@ describe('CryptHandler', () => {
             vi.stubGlobal('fetch', fetchMock);
 
             await expect(getDecrypt('https://example.com', 'did:e', 'cid', 'pass'))
-                .rejects.toThrow('Cannot get blob from https://example.com/');
+                .rejects.toBeInstanceOf(BlobFetchError);
             expect(fetchMock).toHaveBeenCalledTimes(1);
         });
 
@@ -103,7 +128,7 @@ describe('CryptHandler', () => {
             const fetchMock = vi.fn();
             vi.stubGlobal('fetch', fetchMock);
 
-            await expect(getDecrypt(pds, 'did:e', 'cid', 'pass')).rejects.toThrow('Invalid URL');
+            await expect(getDecrypt(pds, 'did:e', 'cid', 'pass')).rejects.toBeInstanceOf(BlobFetchError);
             expect(fetchMock).not.toHaveBeenCalled();
         });
 

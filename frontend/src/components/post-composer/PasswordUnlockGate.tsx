@@ -54,7 +54,7 @@ export function PasswordUnlockGate({ did, encryptCid, onUnlocked, onBack }: Pass
       });
 
       if (!response.ok) {
-        setErrorMessage(response.status === 403 ? locale.DeleteList_DecryptErrorMessage : locale.Post_Restricted_ContentMissing);
+        setErrorMessage(response.status === 403 ? locale.DeleteList_DecryptErrorMessage : locale.DeleteList_EncryptedFetchFailed);
         return;
       }
 
@@ -68,7 +68,7 @@ export function PasswordUnlockGate({ did, encryptCid, onUnlocked, onBack }: Pass
       });
     } catch {
       /* istanbul ignore next -- Network exceptions are covered by API-level failure handling; E2E exercises HTTP failures. */
-      setErrorMessage(locale.Post_Restricted_ListCheckFailed);
+      setErrorMessage(locale.DeleteList_EncryptedFetchFailed);
     } finally {
       setIsUnlocking(false);
     }
