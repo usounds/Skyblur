@@ -13,6 +13,7 @@ import { AtPassport } from "@atpassport/client";
 const passportMocks = vi.hoisted(() => ({
   isHandleAssistSupported: vi.fn(() => true),
   requestHandleAssist: vi.fn(),
+  setAtpstateCookie: vi.fn(),
   generateAuthUrl: vi.fn(() => ({ url: "https://atpassport.net/ja/authentication?test=1", atpstate: "mock-state" })),
 }));
 
@@ -25,7 +26,7 @@ vi.mock("@atpassport/client", () => {
 
   return {
     AtPassport: vi.fn(MockAtPassport),
-    AtPassportIcon: () => null,
+    setAtpstateCookie: passportMocks.setAtpstateCookie,
     AtPassportUI: {
       en: { title: "Login with @passport", description: "Handle input assist" },
       ja: { title: "@passportでログイン", description: "ハンドル入力アシスト" },
@@ -193,6 +194,7 @@ describe("AuthenticationTitle with FedCM support", () => {
 
     await waitFor(() => {
       expect(passportMocks.requestHandleAssist).toHaveBeenCalledTimes(1);
+      expect(passportMocks.setAtpstateCookie).toHaveBeenCalledWith("mock-state", undefined);
       expect(passportMocks.generateAuthUrl).toHaveBeenCalledWith(expect.objectContaining({
         redirect_uri: expect.stringContaining("/console"),
       }));

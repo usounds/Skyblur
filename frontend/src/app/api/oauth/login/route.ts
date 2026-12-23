@@ -10,25 +10,7 @@ import {
   normalizeOAuthHandle,
 } from "@/logic/oauth/handle";
 import { getRequestOrigin } from "@/logic/oauth/origin";
-
-function sanitizeRedirect(value: string | null, origin: string) {
-  const allowedHost = new URL(origin).host;
-
-  if (!value) return `${origin}/console`;
-
-  try {
-    const url = new URL(value, origin);
-    url.searchParams.delete("loginError");
-
-    if (url.host === allowedHost) {
-      return url.toString();
-    }
-  } catch {
-    return `${origin}/console`;
-  }
-
-  return `${origin}/console`;
-}
+import { sanitizeRedirect } from "@/logic/oauth/redirect";
 
 function wantsJson(request: Request) {
   return request.headers.get("accept")?.includes("application/json") ?? false;

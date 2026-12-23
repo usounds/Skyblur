@@ -2,7 +2,9 @@
 import { useLocale } from '@/state/Locale';
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
 import { getOAuthLoginRedirectUrl } from "@/logic/oauth/redirect";
-import { AtPassport, AtPassportIcon, AtPassportUI } from '@atpassport/client';
+import { AtPassportIcon } from '@atpassport/client/ui';
+import { passportOptions, stateCookieOptions } from '@/logic/oauth/atpassport';
+import { AtPassport, setAtpstateCookie, AtPassportUI } from '@atpassport/client';
 import { getLocalizedHref } from '@/logic/localePath';
 import { getLikelyOAuthHandleTypo, normalizeOAuthHandle } from '@/logic/oauth/handle';
 import {
@@ -24,7 +26,7 @@ import {
 import { useDebouncedCallback } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { X } from 'lucide-react';
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import styles from './AuthenticationTitle.module.css';
 
 
@@ -62,13 +64,6 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
     /* istanbul ignore next -- E2E exercises the client path; this fallback is for SSR safety. */
     const apiHost = typeof window !== 'undefined' ? window.location.origin : '';
     const getRedirectUrl = () => getOAuthLoginRedirectUrl(window.location);
-    const passport = useMemo(() => new AtPassport({
-        baseUrl: isDev ? 'https://dev.atpassport.net' : 'https://atpassport.net',
-        callbackUrl: `${apiHost}/api/oauth/login`,
-        lang,
-        fedcm: true,
-    }), [apiHost, isDev, lang]);
-
     // ブラウザバック（bfcache）などで戻った際にローディング状態を確実にリセットする
     useEffect(() => {
         const handlePageShow = (event: PageTransitionEvent) => {
@@ -299,10 +294,17 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
     const handleAtPassportLogin = async () => {
         setIsPassportLoading(true);
         try {
+            const passport = new AtPassport({
+                ...passportOptions(apiHost),
+                baseUrl: isDev ? 'https://dev.atpassport.net' : 'https://atpassport.net',
+                lang,
+                fedcm: true,
+            });
             const fallback = async () => {
-                const { url: atPassportUrl } = passport.generateAuthUrl({
+                const { url: atPassportUrl, atpstate } = passport.generateAuthUrl({
                     redirect_uri: getRedirectUrl(),
                 });
+                setAtpstateCookie(atpstate, stateCookieOptions(apiHost));
                 window.location.assign(atPassportUrl);
                 // リダイレクトまで待機
                 await new Promise(() => { });
@@ -314,7 +316,7 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
                 fallback,
             });
 
-            const targetHandle = assistResult?.username || (assistResult as any)?.handle;
+            const targetHandle = assistResult?.username;
             if (targetHandle) {
                 setHandle(targetHandle);
                 setSuggestions([]);
