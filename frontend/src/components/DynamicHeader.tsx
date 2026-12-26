@@ -1,6 +1,7 @@
 "use client";
 
 import { AvatorDropdownMenu } from '@/components/AvatorDropdownMenu';
+import { LogoutModal } from './LogoutModal';
 import LanguageToggle from '@/components/LanguageToggle';
 import { getLocalizedHref, getLocalizedPublicPage } from '@/logic/localePath';
 import { SwitchColorMode } from '@/components/switchColorMode/SwitchColorMode';
@@ -20,6 +21,11 @@ const DynamicHeader = () => {
   const userProf = useXrpcAgentStore((state) => state.userProf);
   const isLoginModalOpened = useXrpcAgentStore((state) => state.isLoginModalOpened);
   const [isDrawerOpened, setIsDrawerOpened] = useState(false);
+  const [isLogoutModalOpened, setIsLogoutModalOpened] = useState(false);
+  const openLogoutModal = () => {
+    setIsDrawerOpened(false);
+    setIsLogoutModalOpened(true);
+  };
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const loginError = searchParams.get('loginError');
@@ -102,17 +108,17 @@ const DynamicHeader = () => {
     <>
       <Box visibleFrom="sm" className="col-start-2 justify-self-center">
         <Group gap="md">
-        <Link href={featuresHref} className="flex-none text-sm mr-2">
+        <Link prefetch={false} href={featuresHref} className="flex-none text-sm mr-2">
           {locale?.Menu_Features}
         </Link>
-        <Link href={termOfUseHref} className="flex-none text-sm mr-2">
+        <Link prefetch={false} href={termOfUseHref} className="flex-none text-sm mr-2">
           {locale?.Menu_TermOfUse}
         </Link>
         </Group>
       </Box>
       <Box visibleFrom="sm" className="col-start-3 justify-self-end">
         <Group gap="sm">
-        <AvatorDropdownMenu />
+        <AvatorDropdownMenu onLogout={openLogoutModal} />
         <LanguageToggle />
         <SwitchColorMode />
         </Group>
@@ -136,16 +142,16 @@ const DynamicHeader = () => {
       >
         <Stack gap="lg">
           <Stack gap="sm">
-            <Link href={featuresHref} className="text-sm" onClick={() => setIsDrawerOpened(false)}>
+            <Link prefetch={false} href={featuresHref} className="text-sm" onClick={() => setIsDrawerOpened(false)}>
               {locale?.Menu_Features}
             </Link>
-            <Link href={termOfUseHref} className="text-sm" onClick={() => setIsDrawerOpened(false)}>
+            <Link prefetch={false} href={termOfUseHref} className="text-sm" onClick={() => setIsDrawerOpened(false)}>
               {locale?.Menu_TermOfUse}
             </Link>
           </Stack>
           <Stack gap="xs">
             <Text size="xs" c="dimmed">Account</Text>
-            <AvatorDropdownMenu />
+            <AvatorDropdownMenu onLogout={openLogoutModal} />
           </Stack>
           <Stack gap="xs">
             <Text size="xs" c="dimmed">Display</Text>
@@ -156,6 +162,10 @@ const DynamicHeader = () => {
           </Stack>
         </Stack>
       </Drawer>
+      <LogoutModal
+        opened={isLogoutModalOpened}
+        onClose={() => setIsLogoutModalOpened(false)}
+      />
       <Modal
         opened={isLoginModalOpened}
         onClose={() => setIsLoginModalOpened(false)}

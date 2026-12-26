@@ -24,7 +24,7 @@ const Header = ({ initialLocale }: { initialLocale: Locales }) => {
         className="w-full text-sm h-[50px] min-h-[50px] max-h-[50px] flex items-center overflow-hidden"
       >
         <nav className="px-4 md:px-8 w-full mx-auto grid grid-cols-[1fr_auto_1fr] items-center h-full">
-          <Link href={getLocalizedHref(activeLocale, '')} className="col-start-1 justify-self-start text-xl font-semibold">
+          <Link prefetch={false} href={getLocalizedHref(activeLocale, '')} className="col-start-1 justify-self-start text-xl font-semibold">
             Skyblur
           </Link>
           <DynamicHeader />

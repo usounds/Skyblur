@@ -14,7 +14,7 @@ const passportMocks = vi.hoisted(() => ({
   isHandleAssistSupported: vi.fn(() => true),
   requestHandleAssist: vi.fn(),
   setAtpstateCookie: vi.fn(),
-  generateAuthUrl: vi.fn(() => ({ url: "https://atpassport.net/ja/authentication?test=1", atpstate: "mock-state" })),
+  generateAuthUrl: vi.fn(() => ({ url: "https://preview.atpassport.net/ja/authentication?test=1", atpstate: "mock-state" })),
 }));
 
 vi.mock("@atpassport/client", () => {
@@ -120,7 +120,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     });
 
     expect(AtPassport).toHaveBeenCalledWith(expect.objectContaining({
-      baseUrl: "https://atpassport.net",
+      baseUrl: "https://preview.atpassport.net",
       fedcm: true,
     }));
 
@@ -133,7 +133,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     });
   });
 
-  it("uses the dev @passport origin on the dev Skyblur host", async () => {
+  it("uses the preview @passport origin on the dev Skyblur host", async () => {
     const user = userEvent.setup();
 
     delete (window as any).location;
@@ -154,7 +154,7 @@ describe("AuthenticationTitle with FedCM support", () => {
 
     await waitFor(() => {
       expect(AtPassport).toHaveBeenCalledWith(expect.objectContaining({
-        baseUrl: "https://dev.atpassport.net",
+        baseUrl: "https://preview.atpassport.net",
         fedcm: true,
       }));
       expect(passportMocks.requestHandleAssist).toHaveBeenCalledOnce();
@@ -199,7 +199,7 @@ describe("AuthenticationTitle with FedCM support", () => {
         redirect_uri: expect.stringContaining("/console"),
       }));
       expect(assignMock).toHaveBeenCalledWith(
-        expect.stringContaining("https://atpassport.net/ja/authentication"),
+        expect.stringContaining("https://preview.atpassport.net/ja/authentication"),
       );
     });
   });

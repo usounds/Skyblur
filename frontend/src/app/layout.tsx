@@ -6,6 +6,7 @@ import { Notifications } from "@mantine/notifications";
 import '@mantine/notifications/styles.css';
 import type { Metadata } from "next";
 import "./globals.css";
+import Link from "next/link";
 import Script from "next/script"
 import { cookies, headers } from "next/headers";
 import { BlueskyIcon, GithubIcon, BuyMeACoffeeIcon } from "@/components/Icons";
@@ -137,25 +138,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Text size="sm" c="inherit">Developed by usounds.work</Text>
               </div>
               <div className="flex justify-center space-x-4 mb-4">
-                <a
+                <Link
+                  prefetch={false}
                   href="https://bsky.app/profile/skyblur.uk"
                   target="_blank"
                   className="transition duration-100 hover:opacity-80"
                   aria-label="Bluesky"
                 >
                   <BlueskyIcon size={20} />
-                </a>
-                <a
+                </Link>
+                <Link
+                  prefetch={false}
                   href="https://github.com/usounds/Skyblur"
                   target="_blank"
                   className="transition duration-100 hover:opacity-80"
                   aria-label="GitHub"
                 >
                   <GithubIcon size={20} />
-                </a>
+                </Link>
               </div>
               <div className="flex justify-center">
-                <a
+                <Link
+                  prefetch={false}
                   href="https://www.buymeacoffee.com/usounds"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -164,7 +168,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 >
                   <BuyMeACoffeeIcon size={18} />
                   <span>Buy me a coffee</span>
-                </a>
+                </Link>
               </div>
             </div>
 

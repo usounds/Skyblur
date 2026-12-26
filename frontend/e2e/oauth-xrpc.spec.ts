@@ -173,6 +173,11 @@ async function openHeaderAccountMenu(page: import("@playwright/test").Page, isMo
       await page.getByRole("button", { name: "Menu", exact: true }).click();
     }
 
+    if (isMobile && !await accountMenu.isVisible()) {
+      const drawerOpened = await accountMenu.waitFor({ state: "visible", timeout: 2_000 })
+        .then(() => true, () => false);
+      if (!drawerOpened) continue;
+    }
     await accountMenu.click();
     const menuOpened = await expect(page.getByRole("menu"))
       .toBeVisible({ timeout: 2_000 })
@@ -3724,11 +3729,13 @@ test("header account menu exposes logged-in settings and logout actions", async 
   await expect(page.getByRole("menuitem", { name: /Settings|設定/ })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Logout|ログアウト/ })).toBeVisible();
   await page.getByRole("menuitem", { name: /Logout|ログアウト/ }).click();
+  if (isMobile) await expect(page.locator(".mantine-Drawer-content")).toBeHidden();
   await expect(page.getByRole("dialog", { name: /Logout|ログアウト/ })).toBeVisible();
   await expect(page.getByText("Please choose how you would like to logout.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Logout from this device/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Invalidate session and logout/ })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await openHeaderAccountMenu(page, isMobile);
   await page.getByRole("menuitem", { name: /Settings|設定/ }).click();
   await expect(page).toHaveURL(/\/settings$/);
@@ -3747,9 +3754,11 @@ test("header account menu can soft logout from the console", async ({
   await expect(page.getByText(/E2E Tester/)).toBeVisible();
   await openHeaderAccountMenu(page, isMobile);
   await page.getByRole("menuitem", { name: /Logout|ログアウト/ }).click();
+  if (isMobile) await expect(page.locator(".mantine-Drawer-content")).toBeHidden();
   await expect(page.getByRole("dialog", { name: /Logout|ログアウト/ })).toBeVisible();
   await page.getByRole("button", { name: /Logout from this device/ }).click();
 
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^(Welcome to Skyblur|Skyblurへようこそ)$/ })).toBeVisible();
 });
 
@@ -3765,9 +3774,11 @@ test("header account menu can hard logout from settings", async ({
   await expect(page.getByText("Settings").first()).toBeVisible();
   await openHeaderAccountMenu(page, isMobile);
   await page.getByRole("menuitem", { name: /Logout|ログアウト/ }).click();
+  if (isMobile) await expect(page.locator(".mantine-Drawer-content")).toBeHidden();
   await expect(page.getByRole("dialog", { name: /Logout|ログアウト/ })).toBeVisible();
   await page.getByRole("button", { name: /Invalidate session and logout/ }).click();
 
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^(Welcome to Skyblur|Skyblurへようこそ)$/ })).toBeVisible();
 });
 
@@ -3783,9 +3794,11 @@ test("header account menu can logout from home without leaving the page", async 
   await expect(page.getByRole("heading", { name: "Welcome to Skyblur" })).toBeVisible();
   await openHeaderAccountMenu(page, isMobile);
   await page.getByRole("menuitem", { name: /Logout|ログアウト/ }).click();
+  if (isMobile) await expect(page.locator(".mantine-Drawer-content")).toBeHidden();
   await expect(page.getByRole("dialog", { name: /Logout|ログアウト/ })).toBeVisible();
   await page.getByRole("button", { name: /Logout from this device/ }).click();
 
   await expect(page).toHaveURL(/\/(?:ja|en)?$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^(Welcome to Skyblur|Skyblurへようこそ)$/ })).toBeVisible();
 });
