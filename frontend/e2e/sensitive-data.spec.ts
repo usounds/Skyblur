@@ -210,9 +210,22 @@ test("saved drafts are scoped to the account and can be deleted together", async
   await switchViewer(page, mockDid);
   await page.getByRole("button", { name: "Drafts (2)", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Bulk delete", exact: true }).click();
+  const bulk = dialog.getByRole("button", { name: "Bulk delete", exact: true });
+  await bulk.waitFor();
+  await dialog.evaluate(async el => {
+    await Promise.all(el.getAnimations().map(animation => animation.finished));
+  });
+  const row = dialog.getByRole("button", { name: /^Private draft A/ });
+  const bounds = await dialog.boundingBox();
+  const rowBounds = await row.boundingBox();
+  await bulk.click();
   const boxes = dialog.getByRole("checkbox");
   await expect(boxes).toHaveCount(2);
+  await expect.poll(() => dialog.boundingBox()).toEqual(bounds);
+  expect(await row.boundingBox()).toEqual(rowBounds);
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(await dialog.boundingBox()).toEqual(bounds);
+  await bulk.click();
   await boxes.nth(0).check();
   await boxes.nth(1).check();
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();

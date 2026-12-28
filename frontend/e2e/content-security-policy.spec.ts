@@ -18,7 +18,7 @@ test('CSP covers GET and HEAD on the root redirect and localized HTML', async ({
   expect(first.headers()['content-security-policy']).not.toBe(second.headers()['content-security-policy']);
 });
 
-test('legitimate scripts hydrate and interactive UI works under CSP', async ({ page, context, baseURL }) => {
+test('legitimate scripts hydrate and interactive UI works under CSP', async ({ page, context, baseURL, isMobile }) => {
   await useLoggedInOAuthMock(page, context, baseURL, { authenticated: false });
   await context.addCookies([{ name: 'lang', value: 'ja', url: baseURL! }]);
   await page.route('https://static.cloudflareinsights.com/**', (route) => route.fulfill({
@@ -63,6 +63,9 @@ test('legitimate scripts hydrate and interactive UI works under CSP', async ({ p
   await expect(dialog).toBeHidden();
 
   const html = page.locator('html');
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  }
   const previousScheme = await html.getAttribute('data-mantine-color-scheme');
   await page.getByRole('button', { name: 'Toggle color scheme' }).click();
   await expect(html).not.toHaveAttribute('data-mantine-color-scheme', previousScheme!);
@@ -73,7 +76,8 @@ test('legitimate scripts hydrate and interactive UI works under CSP', async ({ p
   await expect(page).toHaveURL(/\/ja$/);
 
   // Exercise client navigation as well as a fresh document with a new nonce.
-  await page.locator('a[href="/ja/features"]').first().click();
+  const navigation = isMobile ? page.getByRole('dialog', { name: 'Skyblur' }) : page;
+  await navigation.locator('a[href="/ja/features"]:visible').first().click();
   await expect(page).toHaveURL(/\/ja\/features$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual([]);

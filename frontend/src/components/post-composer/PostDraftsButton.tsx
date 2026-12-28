@@ -98,8 +98,6 @@ export function PostDraftsButton({ did }: { did: string }) {
           const visibility = draft.data.visibility ?? "public";
           const Icon = visibility === "public" ? Globe : visibility === "password" ? Lock : Users;
           return <Group key={draft.id} wrap="nowrap" gap="sm" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
-            {selecting && <Checkbox aria-label={preview} checked={selectedIds.includes(draft.id)}
-              disabled={deleting} onChange={() => toggle(draft.id)} />}
             <UnstyledButton py="md" disabled={deleting} style={{ flex: 1, minWidth: 0, textAlign: "left" }}
               onClick={() => selecting ? toggle(draft.id) : router.push(`/console/posts/new?draft=${encodeURIComponent(draft.id)}`)}>
               <Group wrap="nowrap" gap="xs">
@@ -111,20 +109,30 @@ export function PostDraftsButton({ did }: { did: string }) {
                 </Stack>
               </Group>
             </UnstyledButton>
-            {!selecting && <ActionIcon variant="subtle" color="red" size="lg" disabled={deleting}
+            <div className={classes.control}>
+              {selecting ? <Checkbox aria-label={preview} checked={selectedIds.includes(draft.id)}
+              disabled={deleting} onChange={() => toggle(draft.id)} /> :
+              <ActionIcon variant="subtle" color="red" size="lg" disabled={deleting}
               aria-label={`${locale.DeleteList_DeleteButton} ${preview}`}
               className={classes.remove} onClick={() => {
                 setSelectedIds([draft.id]);
                 setConfirming(true);
               }}>
               <Trash2 size={17} />
-            </ActionIcon>}
+              </ActionIcon>}
+            </div>
           </Group>;
         })}
       </div>
-      {selecting ? <Button fullWidth mt="sm" color="red" variant="light" leftSection={<Trash2 size={16} />}
-        disabled={!selectedIds.length} loading={deleting} onClick={() => setConfirming(true)}>{locale.DeleteList_DeleteButton}</Button>
-        : <Text size="xs" c="dimmed" pt="md" ta="center" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>{locale.PostComposer_DraftLocal}</Text>}
+      <div className={classes.footer}>
+        <Text size="xs" c="dimmed" ta="center" style={{ visibility: selecting ? "hidden" : "visible" }}>
+          {locale.PostComposer_DraftLocal}
+        </Text>
+        {selecting && <Button fullWidth color="red" variant="light" leftSection={<Trash2 size={16} />}
+          disabled={!selectedIds.length} loading={deleting} onClick={() => setConfirming(true)}>
+          {locale.DeleteList_DeleteButton}
+        </Button>}
+      </div>
     </Modal>
     <Modal opened={confirming} onClose={() => setConfirming(false)} centered radius="lg"
       closeOnEscape={!deleting} closeOnClickOutside={!deleting} withCloseButton={!deleting}

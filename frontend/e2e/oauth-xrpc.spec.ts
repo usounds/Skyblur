@@ -681,6 +681,7 @@ test("header controls toggle theme and language from the rendered UI", async ({
   await expect(page.getByRole("heading", { name: "Welcome to Skyblur" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
 
+  await expect(page.getByTestId("home-start-button")).toHaveAttribute("data-hydrated", "true");
   if (isMobile) {
     await page.getByRole("button", { name: "Menu", exact: true }).click();
   }

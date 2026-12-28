@@ -1,3 +1,22 @@
 .remove:not(:hover):not(:focus-visible) {
   color: var(--mantine-color-dimmed);
 }
+
+.control {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  min-height: 38px;
+}
+
+.footer {
+  display: grid;
+  align-items: center;
+  grid-template-rows: minmax(var(--button-height-sm, 2.25rem), auto);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.footer > * {
+  grid-area: 1 / 1;
+}
