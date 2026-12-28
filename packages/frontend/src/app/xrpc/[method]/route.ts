@@ -184,7 +184,7 @@ async function getOptionalSessionClient(request: Request, method: string) {
   try {
     return await getSessionClient(request, method);
   } catch (error) {
-    console.warn(`[xrpc] Falling back to public Skyblur fetch for ${method}:`, error);
+    console.warn('[xrpc] Falling back to public Skyblur fetch:', { method, error });
     return null;
   }
 }

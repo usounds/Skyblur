@@ -91,7 +91,7 @@ export const getAuthenticatedDid = async (c: Context, requestId?: string): Promi
             }
         }
 
-        console.warn(`[auth] JWT verification failed for audiences ${audiences.join(', ')}:`, lastError);
+        console.warn('[auth] JWT verification failed:', { audiences, error: lastError });
     }
 
     if (rawDid && secret) {

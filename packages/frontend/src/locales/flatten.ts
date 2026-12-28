@@ -1,14 +1,22 @@
 type LocaleJson = Record<string, unknown>;
 type LocaleFlatMapping = Record<string, readonly string[]>;
 
+const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function readPath(messages: LocaleJson, path: readonly string[], flatKey: string): string {
   let current: unknown = messages;
 
   for (const segment of path) {
-    if (!current || typeof current !== "object" || Array.isArray(current) || !(segment in current)) {
+    if (
+      BLOCKED_KEYS.has(segment) ||
+      !current ||
+      typeof current !== "object" ||
+      Array.isArray(current) ||
+      !Object.hasOwn(current, segment)
+    ) {
       throw new Error(`Missing locale JSON path for ${flatKey}: ${path.join(".")}`);
     }
-    current = (current as Record<string, unknown>)[segment];
+    current = Object.getOwnPropertyDescriptor(current, segment)?.value;
   }
 
   if (typeof current !== "string") {

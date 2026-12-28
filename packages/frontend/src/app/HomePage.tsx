@@ -55,11 +55,9 @@ export async function HomePage({ locale, url }: HomePageProps) {
 
   return (
     <>
-      <script
-        nonce={nonce}
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-      />
+      <script nonce={nonce} type="application/ld+json">
+        {serializeJsonLd(jsonLd)}
+      </script>
       <HomeContent initialLocale={locale} />
     </>
   );

@@ -594,7 +594,7 @@ app.all('/xrpc/:method{.*}', async (c) => {
       }
     });
   } catch (e) {
-    console.error(`XRPC Proxy Error [${method}] for ${did}:`, e);
+    console.error('XRPC Proxy Error:', { method, did, error: e });
     return c.json({ error: String(e) }, 500);
   }
 });

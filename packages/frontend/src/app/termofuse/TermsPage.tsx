@@ -1,10 +1,10 @@
 import fs from 'fs';
-import path from 'path';
 import { Container } from '@mantine/core';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { serializeJsonLd } from '@/logic/serializeJsonLd';
 import TermsContent from './TermsContent';
+import { resolveTermsFilePath } from './termsFile';
 import type { Locales } from '@/state/Locale';
 
 function getTermsCopy(lang: Locales) {
@@ -56,12 +56,7 @@ export function generateTermsMetadata(lang: Locales, options: TermsMetadataOptio
 
 export async function renderTermsPage(lang: Locales) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
-  const baseFull = path.resolve(process.cwd(), 'src', 'locales', 'terms');
-  const filePath = path.join(baseFull, `${lang}.md`);
-  const rel = path.relative(baseFull, filePath);
-  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
-    throw new Error('Invalid file path');
-  }
+  const filePath = resolveTermsFilePath(lang);
 
   let content = '';
   try {
@@ -94,11 +89,9 @@ export async function renderTermsPage(lang: Locales) {
 
   return (
     <>
-      <script
-        nonce={nonce}
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-      />
+      <script nonce={nonce} type="application/ld+json">
+        {serializeJsonLd(jsonLd)}
+      </script>
       <section className="">
         <Container size="md" className="py-10">
           <TermsContent content={content} />

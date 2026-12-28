@@ -297,7 +297,7 @@ export const useXrpcAgentStore = create<State & Action>((set, get) => {
         });
         if (!response.ok) throw new Error(`Logout failed: ${response.status}`);
       } catch (error) {
-        console.error(`Logout (${mode}) error:`, error);
+        console.error('Logout error:', { mode, error });
         throw error;
       }
       const cache = getXrpcAgentCache();

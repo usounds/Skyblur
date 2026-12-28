@@ -29,7 +29,7 @@ jobs:
   test:
     needs: changes
     if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
     with:
       frontend: false
       backend: false

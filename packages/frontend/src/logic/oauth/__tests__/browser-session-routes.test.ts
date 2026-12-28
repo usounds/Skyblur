@@ -1,8 +1,9 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ raw: undefined as string | undefined, oauthState: 'test-state' as string | undefined, grant: true }));
 const did = 'did:plc:route-migration';
+const routeTestSecret = randomBytes(32).toString('hex');
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => {
@@ -44,13 +45,13 @@ describe('OAuth cookie migration through route handlers', () => {
     vi.stubEnv('USE_AWS_REAL_DB', 'false');
     vi.stubEnv('OAUTH_STORE_TABLE_NAME', '');
     vi.stubEnv('DATA_ENCRYPTION_KEY', '');
-    vi.stubEnv('SESSION_SECRET', 'route-test-secret');
+    vi.stubEnv('SESSION_SECRET', routeTestSecret);
     (globalThis as unknown as { skyblurOAuthMemoryStore?: Map<string, unknown> }).skyblurOAuthMemoryStore?.clear();
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
   it('replaces a legacy cookie during session restoration without another OAuth authorization', async () => {
-    state.raw = `${did}.${createHmac('sha256', 'route-test-secret').update(did).digest('base64url')}`;
+    state.raw = `${did}.${createHmac('sha256', routeTestSecret).update(did).digest('base64url')}`;
     const { GET } = await import('@/app/api/oauth/session/route');
     const response = await GET(new Request('https://skyblur.uk/api/oauth/session'));
     expect(await response.json()).toMatchObject({ authenticated: true, did });
@@ -83,7 +84,7 @@ describe('OAuth cookie migration through route handlers', () => {
   });
 
   it('full logout prevents legacy-cookie revival after the next callback', async () => {
-    const legacy = `${did}.${createHmac('sha256', 'route-test-secret').update(did).digest('base64url')}`;
+    const legacy = `${did}.${createHmac('sha256', routeTestSecret).update(did).digest('base64url')}`;
     state.raw = legacy;
     const { POST } = await import('@/app/api/oauth/logout/route');
     await POST(new Request('https://skyblur.uk/api/oauth/logout', { method: 'POST' }));
