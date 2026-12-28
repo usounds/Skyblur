@@ -23,6 +23,7 @@ function formatDuration(ms) {
 
 function escapeMarkdownCell(value) {
   return String(value ?? "")
+    .replace(/\\/g, "\\\\")
     .replace(/\|/g, "\\|")
     .replace(/[\r\n]+/g, " ")
     .trim();
@@ -249,7 +250,11 @@ function loadJsonIfValid(filePath) {
   try {
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
   } catch (error) {
-    console.warn(`Skipping unreadable JSON file ${filePath}:`, error instanceof Error ? error.message : String(error));
+    console.warn(
+      "Skipping unreadable JSON file %s: %s",
+      filePath,
+      error instanceof Error ? error.message : String(error),
+    );
     return null;
   }
 }

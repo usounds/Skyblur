@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildE2ESummaryMarkdown, writeGitHubE2ESummary } from "../../../scripts/e2e-github-summary.mjs";
 
@@ -188,5 +188,54 @@ describe("e2e-github-summary", () => {
 
     expect(written.indexOf("E2E (WebKit)")).toBeLessThan(written.indexOf("E2E Smoke (Chromium)"));
     expect(written).toContain("| **Total** | **✅ Passed** | **208** | **0** | **0** | **0** | **208** | **3m 7.9s** |");
+  });
+
+  it("escapes backslashes and pipes in Markdown cells and skips unreadable JSON", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyblur-e2e-escape-"));
+    tempDirs.push(dir);
+    const summaryDir = path.join(dir, ".e2e-summary");
+    fs.mkdirSync(summaryDir);
+    const stepSummaryPath = path.join(dir, "step-summary.md");
+
+    fs.writeFileSync(path.join(summaryDir, "broken.json"), "{invalid-json");
+    fs.writeFileSync(
+      path.join(summaryDir, "e2e-smoke.json"),
+      JSON.stringify({
+        stats: { expected: 1, unexpected: 0, flaky: 0, skipped: 0, duration: 500 },
+        errors: [],
+        suites: [
+          {
+            title: "e2e\\suite|name",
+            file: "e2e/test.spec.ts",
+            specs: [
+              {
+                title: "handles a\\b | c",
+                file: "e2e/test.spec.ts",
+                line: 10,
+                tests: [
+                  {
+                    projectName: "chromium",
+                    status: "expected",
+                    results: [{ duration: 500 }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      writeGitHubE2ESummary({ summaryDir, stepSummaryPath });
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      warnSpy.mockRestore();
+    }
+
+    const written = fs.readFileSync(stepSummaryPath, "utf8");
+    expect(written).toContain("e2e\\\\suite\\|name");
+    expect(written).toContain("handles a\\\\b \\| c");
   });
 });
