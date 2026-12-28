@@ -61,3 +61,4 @@ create_app.json
 
 # Antigravity CLI
 .antigravitycli/
+.vscode

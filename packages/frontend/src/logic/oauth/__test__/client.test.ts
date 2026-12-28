@@ -10,12 +10,17 @@ vi.mock("node:dns/promises", () => ({ lookup }));
 vi.mock("node:https", () => ({ request }));
 
 import {
+  getOAuthClient,
+  getPublicJwks,
+  getSafeTokenInfo,
   guardedOAuthFetch,
   guardedWellKnownFetch,
+  isDeletedSessionError,
   isSafeOAuthResourceUrl,
   isUnsafeOAuthResourceError,
   restoreSession,
 } from "../client";
+import { resolvePublicAddresses } from "../../publicNetwork.server";
 
 function mockHttpsResponse(
   body: string | Uint8Array,
@@ -235,5 +240,113 @@ describe("OAuth client SSRF guards", () => {
     );
     expect(oauth.restore).toHaveBeenCalledWith("did:plc:test", { refresh: false });
     expect(session.getTokenInfo).toHaveBeenCalledWith(false);
+  });
+
+  it("handles POST body encodings, streaming 204 responses, and pre-aborted signals", async () => {
+    mockHttpsResponse('{"ok":true}', 200);
+    await guardedOAuthFetch("https://bsky.social/oauth/par", {
+      method: "POST",
+      body: new URLSearchParams({ code: "abc" }),
+      headers: { host: "evil.example", connection: "close" },
+    });
+    expect(request.mock.calls[0][1].headers).toMatchObject({
+      "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
+      "accept-encoding": "identity",
+    });
+    expect(request.mock.calls[0][1].headers.host).toBeUndefined();
+
+    mockHttpsResponse("", 204);
+    const emptyRes = await guardedOAuthFetch(
+      new Request("https://bsky.social/xrpc/app.bsky.feed.post", {
+        method: "POST",
+        headers: { Authorization: "DPoP tok" },
+        body: "payload",
+      }),
+    );
+    expect(emptyRes.status).toBe(204);
+
+    mockHttpsResponse("ok", 200);
+    await guardedOAuthFetch("https://bsky.social/oauth/token", {
+      method: "POST",
+      body: new Uint8Array([1, 2, 3]),
+    });
+    mockHttpsResponse("ok", 200);
+    await guardedOAuthFetch("https://bsky.social/oauth/token", {
+      method: "POST",
+      body: new ArrayBuffer(2),
+    });
+    mockHttpsResponse("ok", 200);
+    await guardedOAuthFetch("https://bsky.social/oauth/token", {
+      method: "POST",
+      body: new Blob(["hi"]),
+    });
+
+    await expect(
+      guardedOAuthFetch("https://bsky.social/oauth/token", {
+        method: "POST",
+        body: { invalid: true } as unknown as BodyInit,
+      }),
+    ).rejects.toSatisfy(isUnsafeOAuthResourceError);
+
+    const aborted = new AbortController();
+    aborted.abort(new DOMException("Aborted", "AbortError"));
+    await expect(
+      guardedOAuthFetch("https://pds.example.com/.well-known/did.json", { signal: aborted.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("rejects oversized content-length, unexpected content-encoding, and preserves multi-value headers", async () => {
+    mockHttpsResponse("small", 200, { "content-length": "999999" });
+    await expect(guardedOAuthFetch("https://pds.example.com/.well-known/did.json")).rejects.toThrow("Body size");
+
+    mockHttpsResponse("small", 200, { "content-encoding": "gzip" });
+    await expect(guardedOAuthFetch("https://pds.example.com/.well-known/did.json")).rejects.toThrow("Body size");
+
+    request.mockImplementationOnce((_url, _options, callback) => {
+      const req = new EventEmitter() as EventEmitter & { write: () => void; end: () => void; destroy: () => void };
+      req.write = vi.fn(); req.destroy = vi.fn();
+      req.end = () => {
+        const response = Object.assign(new PassThrough(), {
+          statusCode: 200,
+          statusMessage: "OK",
+          headers: { "set-cookie": ["a=1", "b=2"] },
+        });
+        callback(response);
+        response.end("ok");
+      };
+      return req;
+    });
+    const res = await guardedOAuthFetch("https://pds.example.com/.well-known/did.json");
+    expect(res.headers.get("set-cookie")).toContain("a=1");
+  });
+
+  it("resolves public addresses without a signal and checks OAuth helper utilities", async () => {
+    await expect(resolvePublicAddresses("pds.example.com")).resolves.toEqual([
+      { address: "93.184.216.34", family: 4 },
+    ]);
+
+    vi.stubEnv("OAUTH_PRIVATE_KEY_JWK", "");
+    expect(() => getPublicJwks()).toThrow("OAUTH_PRIVATE_KEY_JWK is not set");
+    await expect(getOAuthClient("https://skyblur.uk")).rejects.toThrow("OAUTH_PRIVATE_KEY_JWK is not set");
+
+    vi.stubEnv("OAUTH_PRIVATE_KEY_JWK", JSON.stringify({ kty: "EC", crv: "P-256", x: "x", y: "y", d: "secret" }));
+    expect(getPublicJwks()).toEqual({
+      keys: [{ kty: "EC", crv: "P-256", x: "x", y: "y", kid: "k1", alg: "ES256" }],
+    });
+    const client1 = await getOAuthClient("https://skyblur.uk");
+    const client2 = await getOAuthClient("https://skyblur.uk");
+    expect(client1).toBe(client2);
+
+    const safeSession = {
+      getTokenInfo: vi.fn(() => Promise.resolve({ aud: "https://bsky.social", scope: "atproto" })),
+    };
+    await expect(getSafeTokenInfo(safeSession as never)).resolves.toEqual({
+      aud: "https://bsky.social",
+      scope: "atproto",
+    });
+
+    expect(isDeletedSessionError({ name: "TokenRefreshError" })).toBe(true);
+    expect(isDeletedSessionError({ message: "session not found" })).toBe(true);
+    expect(isDeletedSessionError({ message: "other" })).toBe(false);
   });
 });
