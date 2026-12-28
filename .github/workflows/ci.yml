@@ -87,10 +87,10 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/mobile
         run: pnpm run test:e2e:mobile
       - name: Publish E2E summary
-        if: ${{ !cancelled() }} && hashFiles('packages/frontend/.e2e-summary/*.json') != ''
+        if: ${{ !cancelled() && hashFiles('packages/frontend/.e2e-summary/*.json') != '' }}
         run: node scripts/e2e-github-summary.mjs
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }} && hashFiles('packages/frontend/playwright-report/**') != ''
+        if: ${{ !cancelled() && hashFiles('packages/frontend/playwright-report/**') != '' }}
         with:
           name: frontend-playwright-report
           path: packages/frontend/playwright-report/
