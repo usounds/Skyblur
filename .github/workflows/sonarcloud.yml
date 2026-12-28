@@ -50,6 +50,7 @@ jobs:
         run: |
           pnpm --filter skyblur exec vitest run --coverage --coverage.reporter=lcov --coverage.include="src/**" --coverage.include="scripts/e2e-github-summary.mjs" --coverage.exclude="src/**/__test__/**,src/**/__tests__/**" --coverage.thresholds.branches=0 --coverage.thresholds.lines=0 --coverage.thresholds.statements=0 --coverage.thresholds.functions=0
           pnpm --filter skyblurapi exec vitest run --coverage --coverage.reporter=lcov --coverage.allowExternal=true --coverage.include="src/**" --coverage.include="**/packages/shared/logic/**" --coverage.exclude="src/**/__tests__/**"
+          node -e 'const fs=require("node:fs");const lcov=fs.readFileSync("packages/backend/coverage/lcov.info","utf8");const shared=lcov.split("end_of_record\n").filter(b=>b.includes("SF:../shared/")).map(b=>b.replace("SF:../shared/","SF:")+"end_of_record\n").join("");fs.mkdirSync("packages/shared/coverage",{recursive:true});fs.writeFileSync("packages/shared/coverage/lcov.info",shared);'
           go -C packages/jetstream-consumer test -coverprofile=coverage.out ./...
 
       - name: Cache SonarQube packages
