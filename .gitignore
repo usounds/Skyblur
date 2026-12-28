@@ -14,6 +14,7 @@ node_modules/
 /coverage
 /packages/frontend/test-results/
 /packages/frontend/playwright-report/
+/packages/frontend/.e2e-summary/
 .playwright-mcp/
 
 # next.js

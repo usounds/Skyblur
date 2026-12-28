@@ -21,7 +21,7 @@ const eslintConfig = [
     },
   },
   {
-    ignores: ['.sst/**', '.open-next/**', 'coverage/**', 'sst-env.d.ts']
+    ignores: ['.sst/**', '.open-next/**', 'coverage/**', 'playwright-report/**', 'test-results/**', '.e2e-summary/**', 'sst-env.d.ts']
   }
 ];
 
