@@ -12,7 +12,7 @@ allowBuilds:
   unrs-resolver: true
   "@cloudflare/workerd-darwin-arm64": true
   workerd: true
-# nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age
+# Intentional 24h (1440m) release-age baseline; excluded from Semgrep's 7-day rule in .github/workflows/semgrep.yml.
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - "@atpassport/client@0.2.0-b1 || 0.2.0-b2 || 0.2.0-b4 || 0.2.1 ||

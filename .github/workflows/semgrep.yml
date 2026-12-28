@@ -44,6 +44,7 @@ jobs:
             --config p/typescript \
             --config p/react \
             --config p/golang \
+            --exclude-rule package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age \
             --sarif \
             --output semgrep.sarif
 
