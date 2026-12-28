@@ -1,5 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
-import { verifyJWT, fetchDidDocument, fetchServiceEndpoint, resolverInstance } from '../JWTTokenHandler';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import {
+    verifyJWT,
+    fetchDidDocument,
+    fetchServiceEndpoint,
+    resolverInstance,
+    guardedWebDidFetch,
+    isValidWebDid,
+    createCachedResolver,
+} from '../JWTTokenHandler';
 import * as didJWT from 'did-jwt';
 
 // Mock dependecies
@@ -129,6 +137,78 @@ describe('JWTTokenHandler', () => {
 
             await expect(fetchServiceEndpoint(mockDid)).rejects.toThrow('Service #atproto_pds not found');
             spy.mockRestore();
+        });
+    });
+
+    describe('SSRF protection on DID resolution', () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        function makeUnverifiedJwt(iss: string): string {
+            const encode = (obj: unknown) =>
+                btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            return `${encode({ alg: 'ES256', typ: 'JWT' })}.${encode({ iss, aud: 'did:web:api.skyblur.uk' })}.sig`;
+        }
+
+        it('validates public did:web identifiers and blocks private/IP/port/traversal hosts', () => {
+            expect(isValidWebDid('did:web:example.com')).toBe(true);
+            expect(isValidWebDid('did:web:example.com:users:alice')).toBe(true);
+            expect(isValidWebDid('did:web:127.0.0.1')).toBe(false);
+            expect(isValidWebDid('did:web:169.254.169.254')).toBe(false);
+            expect(isValidWebDid('did:web:127.1')).toBe(false);
+            expect(isValidWebDid('did:web:%5B%3A%3A1%5D')).toBe(false);
+            expect(isValidWebDid('did:web:localhost')).toBe(false);
+            expect(isValidWebDid('did:web:service.internal')).toBe(false);
+            expect(isValidWebDid('did:web:example.com%3A8080')).toBe(false);
+            expect(isValidWebDid('did:web:example.com:%2e%2e:admin')).toBe(false);
+        });
+
+        it('blocks unsafe did:web URLs and redirects in guardedWebDidFetch', async () => {
+            const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+                new Response('', { status: 302, headers: { location: 'https://169.254.169.254/' } }),
+            );
+
+            await expect(guardedWebDidFetch('https://127.0.0.1/.well-known/did.json', {})).rejects.toThrow('Unsafe did:web');
+            await expect(guardedWebDidFetch('https://169.254.169.254/.well-known/did.json', {})).rejects.toThrow('Unsafe did:web');
+            await expect(guardedWebDidFetch('https://example.com:8443/.well-known/did.json', {})).rejects.toThrow('Unsafe did:web');
+            await expect(guardedWebDidFetch('http://example.com/.well-known/did.json', {})).rejects.toThrow('Unsafe did:web');
+            await expect(guardedWebDidFetch('https://example.com/../secret/did.json', {})).rejects.toThrow('Unsafe did:web');
+            expect(fetchSpy).not.toHaveBeenCalled();
+
+            await expect(guardedWebDidFetch('https://example.com/.well-known/did.json', {})).rejects.toThrow('redirect');
+            expect(fetchSpy).toHaveBeenCalledWith(
+                'https://example.com/.well-known/did.json',
+                expect.objectContaining({ method: 'GET', redirect: 'manual' }),
+            );
+        });
+
+        it('rejects JWTs with unsafe or unsupported issuer DIDs before invoking didJWT.verifyJWT', async () => {
+            const mockVerify = vi.spyOn(didJWT, 'verifyJWT');
+
+            await expect(verifyJWT(`Bearer ${makeUnverifiedJwt('did:web:169.254.169.254')}`, 'did:web:api.skyblur.uk'))
+                .rejects.toThrow('Unsafe JWT issuer web DID');
+            await expect(verifyJWT(`Bearer ${makeUnverifiedJwt('did:plc:invalid')}`, 'did:web:api.skyblur.uk'))
+                .rejects.toThrow('Invalid JWT issuer PLC DID');
+            await expect(verifyJWT(`Bearer ${makeUnverifiedJwt('did:key:z6Mkexample')}`, 'did:web:api.skyblur.uk'))
+                .rejects.toThrow('Unsupported JWT issuer DID');
+            expect(mockVerify).not.toHaveBeenCalled();
+        });
+
+        it('rejects unsafe did:web targets in createCachedResolver before touching DO cache', async () => {
+            const stubFetch = vi.fn();
+            const env = {
+                SKYBLUR_DO: {
+                    idFromName: vi.fn().mockReturnValue('id'),
+                    get: vi.fn().mockReturnValue({ fetch: stubFetch }),
+                },
+            } as any;
+            const resolver = createCachedResolver(env, true);
+            const result = await resolver.resolve('did:web:127.0.0.1');
+
+            expect(result.didDocument).toBeNull();
+            expect(result.didResolutionMetadata.error).toBe('invalidDid');
+            expect(stubFetch).not.toHaveBeenCalled();
         });
     });
 });

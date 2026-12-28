@@ -7,10 +7,13 @@ import {
 } from 'did-resolver';
 import { getResolver as getWebResolver } from 'web-did-resolver';
 import { getResolver as getPlcResolver } from '@/logic/DidPlcResolver';
+import { guardedWebDidFetch, isValidPlcDid, isValidWebDid } from '@/logic/didValidation';
 import type { Env } from '@/index';
 
 const DID_DOCUMENT_CACHE_TTL_MS = 24 * 60 * 60 * 1_000;
 const DID_DOCUMENT_CACHE_PREFIX = 'diddoc_';
+
+export { guardedWebDidFetch, isValidWebDid };
 
 /* =========================
    Resolver インスタンス
@@ -18,7 +21,7 @@ const DID_DOCUMENT_CACHE_PREFIX = 'diddoc_';
 
 export const resolverInstance = new Resolver({
   ...getPlcResolver(),
-  ...getWebResolver(),
+  ...getWebResolver({ fetch: guardedWebDidFetch }),
 });
 
 /* =========================
@@ -38,12 +41,47 @@ export type Service = {
    JWT 検証
    ========================= */
 
+function assertSafeJwtIssuer(token: string) {
+  const parts = token.split('.');
+  if (parts.length !== 3 || !parts[1]) return;
+
+  let payload: unknown;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    payload = JSON.parse(atob(padded));
+  } catch {
+    return;
+  }
+
+  if (!payload || typeof payload !== 'object') return;
+  const iss = (payload as { iss?: unknown }).iss;
+  if (typeof iss !== 'string') return;
+
+  if (iss.startsWith('did:plc:')) {
+    if (!isValidPlcDid(iss)) {
+      throw new Error('Invalid JWT issuer PLC DID');
+    }
+    return;
+  }
+
+  if (iss.startsWith('did:web:')) {
+    if (!isValidWebDid(iss)) {
+      throw new Error('Unsafe JWT issuer web DID');
+    }
+    return;
+  }
+
+  throw new Error('Unsupported JWT issuer DID');
+}
+
 export const verifyJWT = async (
   auth: string,
   audience: string,
   resolver: Resolvable = resolverInstance,
 ) => {
   const token = auth.replace(/^Bearer\s+/i, '').trim();
+  assertSafeJwtIssuer(token);
 
   return didJWT.verifyJWT(token, {
     resolver,
@@ -97,6 +135,14 @@ export function createCachedResolver(
 
   return {
     resolve: async (did: string) => {
+      if (did.startsWith('did:web:') && !isValidWebDid(did)) {
+        return {
+          didDocument: null,
+          didDocumentMetadata: {},
+          didResolutionMetadata: { error: 'invalidDid' },
+        };
+      }
+
       if (forceRefresh) {
         let pending = forcedResolutions.get(did);
         if (!pending) {
