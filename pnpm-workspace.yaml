@@ -3,7 +3,6 @@ packages:
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - "eslint-import-resolver-typescript@3.10.1"
-  - "jose@4.15.9"
 blockExoticSubdeps: true
 allowBuilds:
   "@atcute/time-ms": true
@@ -89,3 +88,4 @@ overrides:
   sharp: 0.35.5
   # Keep the backend's Hono 5 independent of the Hono 4 security override.
   hono@<5: ^4.12.23
+  jose: ^6.2.5
