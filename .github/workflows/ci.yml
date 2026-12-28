@@ -17,6 +17,9 @@ on:
       full-e2e:
         type: boolean
         default: true
+      stage:
+        type: string
+        default: preview
 
 permissions:
   contents: read
@@ -107,8 +110,9 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm test
       - run: pnpm exec wrangler deploy --env preview --minify --dry-run
+        if: github.event_name == 'pull_request' || inputs.stage == 'preview'
       - run: pnpm exec wrangler deploy --env production --minify --dry-run
-        if: github.event_name == 'pull_request' || inputs.full-e2e
+        if: github.event_name == 'pull_request' || inputs.stage == 'production'
 
   jetstream:
     if: github.event_name == 'pull_request' || inputs.jetstream
