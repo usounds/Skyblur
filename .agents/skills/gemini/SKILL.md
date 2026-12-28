@@ -1,63 +1,65 @@
 ---
 name: gemini
-description: Skyblurの開発ガイドラインと規約です。
+description: Skyblur の開発・検証・変更時に適用するプロジェクト共通ガイドライン。
 ---
 
-# Skyblurの開発ガイドラインと規約です - 開発ガイドライン
+# Skyblur 開発ガイドライン
 
 ## プロジェクト概要
-Skyblur、Bluesky（AT Protocol）のエコシステムに向けたブックマークおよびフィード管理システムです。モノレポ構成を採用しており、フロントエンド、バックエンド、Chrome拡張機能、およびカスタムレキシコンの定義を含みます。
+Skyblur は Bluesky（AT Protocol）向けの伏字投稿・閲覧制限付き投稿サービスです。pnpm ワークスペースで管理するモノレポです。
 
-## 技術スタック
-- **共通**: TypeScript, pnpm (Workspace)
-- **Frontend**: Next.js (App Router), Martine, Vitest, Prisma
-- **Backend**: Hono, Vitest
-- **Protocol**: AT Protocol (Lexicons)
+## 技術スタックとディレクトリ構造
+- `packages/frontend/` (`skyblur`): Next.js（App Router）、React、Mantine、Zustand、Vitest、Playwright。SST / AWS 上で稼働。
+- `packages/backend/` (`skyblurapi`): Hono、Cloudflare Workers、Durable Objects、Vitest。XRPC API と投稿データの管理。
+- `packages/shared/` (`@skyblur/shared`): フロントエンド・バックエンドで共有する TypeScript コード。
+- `packages/jetstream-consumer/`: Go、Fly.io。Jetstream のイベントをバックエンドに同期するワーカー。
+- `lexicon/`: AT Protocol のカスタムレキシコン定義。
 
-## ディレクトリ構造と役割
-- `/packages/backend`: APIサーバー、データベーススキーマ、およびバックエンドロジック。
-- `/packages/frontend`: Next.js アプリケーション。XRPCの実装やUIコンポーネント。
-- `/lexicons`: `uk.skyblur.*` などのカスタムレキシコン定義。
+詳細な構成はリポジトリルートの `README.md`、実行可能なコマンドは各 `package.json`、検証手順は `.github/workflows/ci.yml` を参照してください。
 
 ## 開発ルールと規約
 
 ### 1. パッケージ管理
 - 必ず `pnpm` を使用してください。
-- 依存関係の追加は、対象パッケージのディレクトリまたはルートの `pnpm --filter <package> add` で行い、ルートの共通ロックファイルを更新してください。
+- 依存関係の追加は、対象パッケージのディレクトリまたはルートの `rtk pnpm --filter <package> add` で行い、ルートの共通ロックファイルを更新してください。
 
 ### 2. コマンド実行ルール
-- ターミナルでコマンド（`pnpm`, `git`, `wrangler` など）を実行する際は、常に [RTK.md](file:///Users/usounds/Program/Skyblur/.agents/skills/rtk/SKILL.md) の指示に従い、`rtk` をプレフィックスとして付与してください（例：`rtk pnpm install`）。
-- **実行ディレクトリ**: ルートから全体を検証するか、`pnpm --filter skyblur` / `pnpm --filter skyblurapi` または対象パッケージのディレクトリで実行してください。
-- **型チェック**:
-  - `backend`: `rtk pnpm run typecheck` (`tsc --noEmit`) を使用してください。
-  - `frontend`: `rtk pnpm run build` (Next.js Turbopack 型検証) を使用してください。
-- **Lint**: ルートの `pnpm lint` で Frontend の ESLint、Backend と共有パッケージの Oxlint を検証します。Frontend のプラグイン互換性は `pnpm --filter skyblur verify:eslint` で確認します。
+- ターミナルでコマンド（`pnpm`, `git`, `wrangler` など）を実行する際は、常に [RTK スキル](../rtk/SKILL.md) の指示に従い、`rtk` をプレフィックスとして付与してください（例：`rtk pnpm install`）。
+- **実行ディレクトリ**: ルートから全体を検証するか、`rtk pnpm --filter skyblur` / `rtk pnpm --filter skyblurapi` または対象パッケージのディレクトリで実行してください。
+- **型チェック・ビルド**:
+  - `rtk pnpm --filter skyblurapi run typecheck` (`tsc --noEmit`)。
+  - `rtk pnpm --filter skyblur run build`（Next.js）。必ず権限付きで実行してください。
+- **Lint**: ルートの `rtk pnpm lint` で Frontend の ESLint、Backend と共有パッケージの Oxlint を検証します。Frontend のプラグイン互換性は `rtk pnpm --filter skyblur verify:eslint` で確認します。
 - **共通コード同期（DRY）**:
   - `packages/shared/` を共有モジュールの単一情報源とし、`@skyblur/shared` のワークスペース依存関係を通じて直接 import します。
 
 ### 3. AT Protocol / Lexicon
-- `uk.skyblur.*` 名前空間 of レキシコンを尊重してください。
-- レキシコンの変更は `lexicons/` ディレクトリで行い、必要に応じて型定義を再生成してください。
+- `uk.skyblur.*` 名前空間のレキシコンを尊重してください。
+- レキシコンの変更は `lexicon/` ディレクトリで行い、`rtk pnpm gen-lex` で型定義を再生成してください。
 
 ### 4. テスト方針
-- `vitest` を使用しています。
-- 新機能やバグ修正の際は、必ず `__tests__` ディレクトリに対応するテストを追加または更新してください。
-- コマンド: `pnpm test`
+- TypeScript のユニットテストには Vitest、フロントエンドの E2E テストには Playwright を使用しています。
+- 新機能やバグ修正の際は、既存のテスト配置に従って対応するテストを追加または更新してください。
+- ユニットテスト: `rtk pnpm test`。
+- フロントエンド E2E: `rtk pnpm --filter skyblur run test:e2e`、`rtk pnpm --filter skyblur run test:e2e:smoke`、`rtk pnpm --filter skyblur run test:e2e:mobile`。
+- 翻訳・ESLint 互換性: `rtk pnpm --filter skyblur run verify:locales`、`rtk pnpm --filter skyblur run verify:eslint`。
+- Go: `rtk go -C packages/jetstream-consumer vet ./...`、`rtk go -C packages/jetstream-consumer test ./...`。
 
 ### 5. 命名規則・スタイル
 - 変数・関数名: `camelCase`
 - クラス・コンポーネント名: `PascalCase`
 - ファイル名: 基本的に内容に応じた `camelCase` または `PascalCase` (Reactコンポーネント)
-- 思考プロセスは英語で行いますが、ユーザーへの応答やドキュメント（特に指定がない場合）は日本語で行います。
+- ユーザーへの応答やドキュメントは、特に指定がない場合は日本語で記述してください。
 
 ### 6. コミットログ
-すべて日本語で記載する
+コミットはユーザーから明示的な指示があった場合のみ実行し、コミットメッセージは日本語で記載してください。push も明示的な指示が必要です。
 - feat : 新機能
 - fix : バグ修正
 - lib : ライブラリの更新
 
 ## 特定のワークフロー
-- **OAuth**: `HandleOauthClientNode.ts` など、BlueskyのOAuthフローの実装に注意を払ってください。
+- **デプロイ・インフラ**: SST コマンドは実行せず、AWS や GitHub の変更はユーザーの明示的な許可がある場合に限ります。
+- **OAuth**: `packages/frontend/src/logic/oauth/` など、BlueskyのOAuthフローの実装に注意を払ってください。
 
 ### AIワークフロー自己改善サブエージェント
 このプロジェクトでは、AIエージェントの作業そのものを観測し、改善対象として扱います。単発の実装だけでなく、作業プロセスを継続的に改善してください。
@@ -97,7 +99,7 @@ Skyblur、Bluesky（AT Protocol）のエコシステムに向けたブックマ�
 
 ### 7. UI/スタイルの変更制限
 - 既存のUIコンポーネントを修正する際、**明示的な指示がない限り、見た目やレイアウトに関する属性（`radius`, `size`, `color`, `mt`, `variant` 等）や CSS/スタイリングを変更してはなりません。**
-- 機能修正やロジック変更の際も、周囲 of 既存スタイルを厳格に維持してください。
+- 機能修正やロジック変更の際も、周囲の既存スタイルを厳格に維持してください。
 
 ## 優先事項
 1. **既存UIの維持**: 指示がない限り、ボタンの形状や余白などの視覚的要素を一切変更しないこと。
