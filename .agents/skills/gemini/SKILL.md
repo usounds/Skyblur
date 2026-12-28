@@ -1,12 +1,12 @@
 ---
 name: gemini
-description: Project Rito (Skyblur) の開発ガイドラインと規約です。
+description: Skyblurの開発ガイドラインと規約です。
 ---
 
-# Project Rito - 開発ガイドライン
+# Skyblurの開発ガイドラインと規約です - 開発ガイドライン
 
 ## プロジェクト概要
-Ritoは、Bluesky（AT Protocol）のエコシステムに向けたブックマークおよびフィード管理システムです。モノレポ構成を採用しており、フロントエンド、バックエンド、Chrome拡張機能、およびカスタムレキシコンの定義を含みます。
+Skyblur、Bluesky（AT Protocol）のエコシステムに向けたブックマークおよびフィード管理システムです。モノレポ構成を採用しており、フロントエンド、バックエンド、Chrome拡張機能、およびカスタムレキシコンの定義を含みます。
 
 ## 技術スタック
 - **共通**: TypeScript, pnpm (Workspace)

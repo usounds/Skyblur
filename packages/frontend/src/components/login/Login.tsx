@@ -42,6 +42,7 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
         return '';
     });
     const [suggestions, setSuggestions] = useState<(ComboboxItem & { avatar?: string })[]>([]);
+    const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
     const { localeData: locale, locale: lang } = useLocale();
     const [isHandleLoading, setIsHandleLoading] = useState<boolean>(false);
     const [isPassportLoading, setIsPassportLoading] = useState<boolean>(false);
@@ -334,6 +335,7 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
         /* istanbul ignore next -- Typeahead clear is a defensive debounce path; validation tests cover visible clearing. */
         if (!val) {
             setSuggestions([]);
+            setIsSuggestionsOpen(false);
             return;
         }
 
@@ -346,11 +348,15 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
             });
 
             if (res.ok) {
-                setSuggestions(res.data.actors.map((a) => ({
+                const nextSuggestions = res.data.actors.map((a) => ({
                     value: a.handle,
                     label: a.handle,
                     avatar: a.avatar
-                })));
+                }));
+                setSuggestions(nextSuggestions);
+                setIsSuggestionsOpen(
+                    nextSuggestions.length > 0 && document.activeElement === inputRef.current
+                );
             }
         } catch (err) {
             // console.error("searchActorsTypeahead error", err);
@@ -399,6 +405,13 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
                     spellCheck={false}
                     value={handle}
                     data={suggestions}
+                    dropdownOpened={suggestions.length > 0 && isSuggestionsOpen}
+                    onDropdownOpen={() => {
+                        if (suggestions.length > 0) {
+                            setIsSuggestionsOpen(true);
+                        }
+                    }}
+                    onDropdownClose={() => setIsSuggestionsOpen(false)}
                     renderOption={({ option }: { option: any }) => (
                         <Group gap="sm">
                             <Avatar src={option.avatar} size={24} radius="xl" />
@@ -409,6 +422,7 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
                     onChange={(value) => {
                         setHandle(value);
                         setSuggestions([]);
+                        setIsSuggestionsOpen(false);
                         setErrorMessage(null);
                         const likelyTypo = getLikelyOAuthHandleTypo(normalizeOAuthHandle(value) || '');
                         setWarningMessage(
