@@ -41,9 +41,9 @@ afterEach(() => {
 });
 
 describe('AutoResizeTextArea', () => {
-  it('handles text change, empty selection bracket warning, selected text bracket wrapping, and scrollbar dragging', () => {
+  it('handles text change, bracket wrapping, auto-resize overflow, and disabled state without custom scrollbar DOM', () => {
     const setPostText = vi.fn();
-    render(
+    const { rerender } = render(
       <MantineProvider>
         <AutoResizeTextArea
           text="hello world"
@@ -59,7 +59,9 @@ describe('AutoResizeTextArea', () => {
     );
 
     const textarea = screen.getByPlaceholderText('Write here') as HTMLTextAreaElement;
+    expect(screen.getByText('11/300')).toBeInTheDocument();
     expect(screen.getByText('Sample error')).toBeInTheDocument();
+    expect(document.querySelector('[class*="scrollThumb"], [class*="scrollTrack"]')).toBeNull();
 
     fireEvent.change(textarea, { target: { value: 'hello world!' } });
     expect(setPostText).toHaveBeenCalledWith('hello world!');
@@ -67,7 +69,6 @@ describe('AutoResizeTextArea', () => {
     // No selection -> warning notification
     textarea.selectionStart = 2;
     textarea.selectionEnd = 2;
-    fireEvent.select(textarea);
     const bracketBtn = screen.getByRole('button', { name: en.CreatePost_AddBrackets });
     fireEvent.click(bracketBtn);
     expect(notifications.show).toHaveBeenCalledWith(expect.objectContaining({ color: 'yellow' }));
@@ -75,20 +76,60 @@ describe('AutoResizeTextArea', () => {
     // With selection -> wraps selected range with []
     textarea.selectionStart = 6;
     textarea.selectionEnd = 11;
-    fireEvent.select(textarea);
     fireEvent.click(bracketBtn);
     expect(setPostText).toHaveBeenCalledWith('hello [world]');
 
-    // Overflow scroll + drag thumb
-    Object.defineProperty(textarea, 'scrollHeight', { configurable: true, value: 500 });
-    Object.defineProperty(textarea, 'clientHeight', { configurable: true, value: 100 });
-    fireEvent.scroll(textarea, { target: { scrollTop: 50 } });
+    // Under 400px -> expands cleanly with overflow hidden
+    Object.defineProperty(textarea, 'scrollHeight', { configurable: true, value: 120 });
+    rerender(
+      <MantineProvider>
+        <AutoResizeTextArea
+          text="line1\nline2"
+          setPostText={setPostText}
+          disabled={false}
+          placeHolder="Write here"
+          locale={en}
+          max={300}
+          isEnableBrackets={true}
+        />
+      </MantineProvider>,
+    );
+    expect(textarea.style.height).toBe('120px');
+    expect(textarea.style.overflowY).toBe('hidden');
 
-    const thumb = textarea.closest('div')?.parentElement?.parentElement?.querySelector('[class*="scrollThumb"]');
-    if (thumb) {
-      fireEvent.mouseDown(thumb, { clientY: 10 });
-      fireEvent.mouseMove(window, { clientY: 40 });
-      fireEvent.mouseUp(window);
-    }
+    // Over 400px -> caps at 400px and enables native scrolling
+    Object.defineProperty(textarea, 'scrollHeight', { configurable: true, value: 520 });
+    rerender(
+      <MantineProvider>
+        <AutoResizeTextArea
+          text="line1\nline2\nlong"
+          setPostText={setPostText}
+          disabled={false}
+          placeHolder="Write here"
+          locale={en}
+          max={300}
+          isEnableBrackets={false}
+        />
+      </MantineProvider>,
+    );
+    expect(textarea.style.height).toBe('400px');
+    expect(textarea.style.overflowY).toBe('auto');
+
+    // Disabled state hides character counter
+    rerender(
+      <MantineProvider>
+        <AutoResizeTextArea
+          text="locked"
+          setPostText={setPostText}
+          disabled={true}
+          placeHolder="Write here"
+          locale={en}
+          max={300}
+          isEnableBrackets={false}
+        />
+      </MantineProvider>,
+    );
+    expect(textarea).toBeDisabled();
+    expect(screen.queryByText('6/300')).not.toBeInTheDocument();
   });
 });
