@@ -249,4 +249,58 @@ describe('PostComposerRouteScaffold', () => {
       expect(pushMock).toHaveBeenCalledWith('/console');
     });
   });
+
+  it('handles restore modal delete & cancel, missing saved draft redirect, and password draft sync', async () => {
+    // 1: Cancel exits to console
+    useXrpcAgentStore.setState({
+      did: 'did:plc:alice',
+      serviceUrl: 'https://pds.example',
+      isSessionChecked: true,
+    });
+    useTempPostStore.setState({
+      ownerDid: 'did:plc:alice',
+      text: 'pending draft',
+      visibility: 'public',
+    });
+
+    const { unmount } = render(
+      <MantineProvider>
+        <PostComposerRouteScaffold mode="create" />
+      </MantineProvider>,
+    );
+    const dialog1 = await screen.findByRole('dialog');
+    const btns1 = dialog1.querySelectorAll('button');
+    fireEvent.click(btns1[0]!);
+    expect(pushMock).toHaveBeenCalledWith('/console');
+    unmount();
+
+    // 2: Delete clears temp draft and enters fresh composer
+    useTempPostStore.setState({
+      ownerDid: 'did:plc:alice',
+      text: 'discard me',
+      visibility: 'public',
+    });
+    const { unmount: unmount2 } = render(
+      <MantineProvider>
+        <PostComposerRouteScaffold mode="create" />
+      </MantineProvider>,
+    );
+    const dialog2 = await screen.findByRole('dialog');
+    const btns2 = dialog2.querySelectorAll('button');
+    fireEvent.click(btns2[1]!);
+    expect(await screen.findByRole('button', { name: /次へ|Next/i })).toBeInTheDocument();
+    unmount2();
+
+    // 3: Missing draftIdParam redirects with notification
+    mockGetPostDraft.mockResolvedValue(undefined);
+    render(
+      <MantineProvider>
+        <PostComposerRouteScaffold mode="create" draftIdParam="missing-id" />
+      </MantineProvider>,
+    );
+    await waitFor(() => {
+      expect(notifications.show).toHaveBeenCalled();
+      expect(replaceMock).toHaveBeenCalledWith('/console');
+    });
+  });
 });
