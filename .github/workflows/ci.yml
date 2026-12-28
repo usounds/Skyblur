@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: frontend
+        working-directory: packages/frontend
     env:
       NEXT_PUBLIC_BASE_URL: http://localhost:4501
       NEXT_TELEMETRY_DISABLED: '1'
@@ -38,18 +38,20 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          package_json_file: frontend/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@v6
         with:
-          node-version-file: frontend/.node-version
+          node-version-file: .node-version
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: Test deployment tracking
         if: github.event_name == 'pull_request'
         working-directory: .
         run: python3 .github/scripts/test-deployment-state.py
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run verify:shared
+      - run: pnpm --filter skyblur... install --frozen-lockfile
+        working-directory: .
+      - run: pnpm --filter @skyblur/shared lint
+        working-directory: .
       - run: pnpm run verify:locales
       - run: pnpm run verify:eslint
       - run: pnpm run lint --max-warnings 0
@@ -58,7 +60,7 @@ jobs:
       - uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium
         if: github.event_name != 'pull_request' && !inputs.full-e2e
       - run: pnpm exec playwright install --with-deps webkit chromium
@@ -73,8 +75,8 @@ jobs:
         with:
           name: frontend-test-results
           path: |
-            frontend/test-results/
-            frontend/playwright-report/
+            packages/frontend/test-results/
+            packages/frontend/playwright-report/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -84,21 +86,23 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: backend
+        working-directory: packages/backend
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          package_json_file: backend/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run verify:shared
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm --filter skyblurapi... install --frozen-lockfile
+        working-directory: .
+      - run: pnpm --filter @skyblur/shared lint
+        working-directory: .
       - run: pnpm run lint
       - run: pnpm run typecheck
       - run: pnpm test
@@ -112,14 +116,14 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: jetstream-consumer
+        working-directory: packages/jetstream-consumer
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-go@v6
         with:
-          go-version-file: jetstream-consumer/go.mod
-          cache-dependency-path: jetstream-consumer/go.sum
+          go-version-file: packages/jetstream-consumer/go.mod
+          cache-dependency-path: packages/jetstream-consumer/go.sum
       - run: go vet ./...
       - run: go test ./...

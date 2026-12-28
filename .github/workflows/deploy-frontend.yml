@@ -61,7 +61,7 @@ jobs:
       deployments: write
     defaults:
       run:
-        working-directory: frontend
+        working-directory: packages/frontend
     steps:
       - uses: actions/checkout@v6
         with:
@@ -78,14 +78,15 @@ jobs:
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         if: steps.pending.outputs.changed == 'true'
         with:
-          package_json_file: frontend/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@v6
         if: steps.pending.outputs.changed == 'true'
         with:
-          node-version-file: frontend/.node-version
+          node-version-file: .node-version
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm --filter skyblur... install --frozen-lockfile
+        working-directory: .
         if: steps.pending.outputs.changed == 'true'
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         if: steps.pending.outputs.changed == 'true'

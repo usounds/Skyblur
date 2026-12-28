@@ -23,7 +23,7 @@ jobs:
           base: ${{ github.ref_name }}
           filters: |
             jetstream:
-              - 'jetstream-consumer/**'
+              - 'packages/jetstream-consumer/**'
               - '.github/workflows/**'
 
   test:

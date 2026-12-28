@@ -59,7 +59,7 @@ class DeploymentStateTests(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "CI test")
         self.git("config", "user.email", "ci@example.invalid")
-        self.base = self.commit({"frontend/package.json": "v1", "backend/package.json": "v1"})
+        self.base = self.commit({"packages/frontend/package.json": "v1", "packages/backend/package.json": "v1"})
 
     def git(self, *args):
         return self.run_command("git", *args)
@@ -97,8 +97,8 @@ class DeploymentStateTests(unittest.TestCase):
         self.assertEqual(self.changed("backend"), "true")
 
     def test_backend_is_pending_after_frontend_only_fix(self):
-        first_push = self.commit({"frontend/package.json": "v2", "backend/package.json": "v2"})
-        self.commit({"frontend/package.json": "v3"})
+        first_push = self.commit({"packages/frontend/package.json": "v2", "packages/backend/package.json": "v2"})
+        self.commit({"packages/frontend/package.json": "v3"})
         self.history({"preview/deploy:frontend": [[1, first_push]],
                       "preview/deploy:backend": [[2, self.base]]},
                      {"1": ["success"], "2": ["inactive", "success"]})
@@ -108,8 +108,8 @@ class DeploymentStateTests(unittest.TestCase):
         self.assertEqual(self.changed("backend"), "false")
 
     def test_failed_attempt_is_retried_even_if_changes_were_reverted(self):
-        failed = self.commit({"backend/package.json": "v2"})
-        self.commit({"backend/package.json": "v1"})
+        failed = self.commit({"packages/backend/package.json": "v2"})
+        self.commit({"packages/backend/package.json": "v1"})
         self.history({"preview/deploy:backend": [[2, failed], [1, self.base]]},
                      {"2": ["failure", "in_progress"], "1": ["inactive", "success"]})
         self.assertEqual(self.changed("backend"), "true")
@@ -119,14 +119,28 @@ class DeploymentStateTests(unittest.TestCase):
         self.history({"preview/deploy:frontend": [[1, self.base]],
                       "preview/deploy:backend": [[2, self.base]]},
                      {"1": ["success"], "2": ["success"]})
-        self.commit({"frontend/package.json": None})
+        self.commit({"packages/frontend/package.json": None})
         self.assertEqual(self.changed("frontend"), "true")
         self.assertEqual(self.changed("backend"), "false")
-        self.commit({"shared/logic/example.ts": "changed"})
+        self.commit({"packages/shared/logic/example.ts": "changed"})
+        self.assertEqual(self.changed("backend"), "true")
+
+    def test_root_lockfile_and_lexicon_changes_trigger_both_packages(self):
+        self.history({"preview/deploy:frontend": [[1, self.base]],
+                      "preview/deploy:backend": [[2, self.base]]},
+                     {"1": ["success"], "2": ["success"]})
+        with_lock = self.commit({"pnpm-lock.yaml": "new dependency resolution"})
+        self.assertEqual(self.changed("frontend"), "true")
+        self.assertEqual(self.changed("backend"), "true")
+        self.history({"preview/deploy:frontend": [[3, with_lock]],
+                      "preview/deploy:backend": [[4, with_lock]]},
+                     {"3": ["success"], "4": ["success"]})
+        self.commit({"lexicon/uk/skyblur/post/example.json": "{}"})
+        self.assertEqual(self.changed("frontend"), "true")
         self.assertEqual(self.changed("backend"), "true")
 
     def test_stale_rerun_and_manual_dispatch(self):
-        newer = self.commit({"backend/package.json": "v2"})
+        newer = self.commit({"packages/backend/package.json": "v2"})
         self.history({"preview/deploy:backend": [[1, newer]]}, {"1": ["success"]})
         self.env["GITHUB_EVENT_NAME"] = "workflow_dispatch"
         self.assertEqual(self.changed("backend"), "true")
@@ -135,14 +149,14 @@ class DeploymentStateTests(unittest.TestCase):
         self.assertEqual(self.changed("backend"), "false")
 
     def test_rollback_to_previous_branch_tip_is_deployable(self):
-        newer = self.commit({"backend/package.json": "v2"})
+        newer = self.commit({"packages/backend/package.json": "v2"})
         self.history({"preview/deploy:backend": [[1, newer]]}, {"1": ["success"]})
         self.env["GITHUB_SHA"] = self.base
         self.assertEqual(self.changed("backend"), "true")
 
     def test_superseded_revision_is_skipped_even_without_a_deployment(self):
-        old_revision = self.commit({"frontend/package.json": "v2"})
-        self.env["MOCK_BRANCH_TIP"] = self.commit({"frontend/package.json": "v1"})
+        old_revision = self.commit({"packages/frontend/package.json": "v2"})
+        self.env["MOCK_BRANCH_TIP"] = self.commit({"packages/frontend/package.json": "v1"})
         self.env["GITHUB_SHA"] = old_revision
         self.assertEqual(self.changed("frontend"), "false")
 

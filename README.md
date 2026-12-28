@@ -1,6 +1,33 @@
 Blueskyに伏字の投稿ができる[Skyblur](https://skyblur.uk/)のソースコードです。<br />
 This is the source code for [Skyblur](https://skyblur.uk/), a tool that allows content warning and spoiler protected posts on Bluesky.
 
+## Development / 開発
+
+The repository uses a single pnpm workspace and lockfile. Run these commands from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter skyblur dev
+pnpm --filter skyblurapi dev
+pnpm test
+pnpm lint
+```
+
+For the Go consumer, run `go -C packages/jetstream-consumer test ./...`.
+
+- `packages/frontend`: Next.js application (SST/AWS)
+- `packages/backend`: Cloudflare Workers API
+- `packages/shared`: shared TypeScript code imported through `@skyblur/shared`
+- `packages/jetstream-consumer`: Go worker (Fly.io)
+- `lexicon`: AT Protocol schemas
+
+Frontend and backend deploy independently through GitHub Actions. For a local
+frontend container build, use the repository root as the Docker build context:
+
+```sh
+docker build -f packages/frontend/Dockerfile .
+```
+
 ## System Architecture / システム構成
 
 全体構成と、投稿の保存・取得、Jetstream からの同期を分けて示します。

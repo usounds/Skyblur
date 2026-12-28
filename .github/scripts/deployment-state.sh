@@ -51,7 +51,7 @@ case "$command" in
     if [[ "$dirty" == true || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
       echo true
     elif git diff --quiet "$baseline" "$revision" -- \
-      "$package/" shared/ scripts/ lexicons/ .github/workflows/ .github/scripts/; then
+      "packages/$package/" packages/shared/ package.json pnpm-lock.yaml pnpm-workspace.yaml .node-version lexicon/ scripts/ .github/workflows/ .github/scripts/; then
       echo false
     else
       status=$?

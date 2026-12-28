@@ -1,0 +1,88 @@
+packages:
+  - packages/*
+allowBuilds:
+  "@atcute/time-ms": true
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  "@cloudflare/workerd-darwin-arm64": true
+  workerd: true
+  aws-sdk: true
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - "@atpassport/client@0.2.0-b1 || 0.2.0-b2 || 0.2.0-b4 || 0.2.1 ||
+    1.0.0-beta.1 || 1.0.1"
+  - "@atcute/lexicons@2.0.3"
+  - "@atcute/tid@1.1.4"
+  - "@atcute/uint8array@1.1.5"
+  - "@aws-sdk/client-lambda@3.1088.0 || 3.1095.0"
+  - "@aws-sdk/core@3.975.3 || 3.977.0"
+  - "@aws-sdk/credential-provider-env@3.972.59 || 3.972.61"
+  - "@aws-sdk/credential-provider-http@3.972.61 || 3.972.63"
+  - "@aws-sdk/credential-provider-ini@3.973.3 || 3.973.6"
+  - "@aws-sdk/credential-provider-login@3.972.65 || 3.972.68"
+  - "@aws-sdk/credential-provider-node@3.972.69 || 3.972.72"
+  - "@aws-sdk/credential-provider-process@3.972.59 || 3.972.61"
+  - "@aws-sdk/credential-provider-sso@3.973.3 || 3.973.5"
+  - "@aws-sdk/credential-provider-web-identity@3.972.65 || 3.972.67"
+  - "@aws-sdk/nested-clients@3.997.33 || 3.997.35"
+  - "@aws-sdk/signature-v4-multi-region@3.996.41 || 3.996.42"
+  - "@aws-sdk/token-providers@3.1088.0 || 3.1095.0"
+  - "@aws-sdk/types@3.974.2"
+  - "@aws-sdk/xml-builder@3.972.36 || 3.972.37"
+  - "@tailwindcss/node@4.3.3"
+  - "@tailwindcss/oxide-android-arm64@4.3.3"
+  - "@tailwindcss/oxide-darwin-arm64@4.3.3"
+  - "@tailwindcss/oxide-darwin-x64@4.3.3"
+  - "@tailwindcss/oxide-freebsd-x64@4.3.3"
+  - "@tailwindcss/oxide-linux-arm-gnueabihf@4.3.3"
+  - "@tailwindcss/oxide-linux-arm64-gnu@4.3.3"
+  - "@tailwindcss/oxide-linux-arm64-musl@4.3.3"
+  - "@tailwindcss/oxide-linux-x64-gnu@4.3.3"
+  - "@tailwindcss/oxide-linux-x64-musl@4.3.3"
+  - "@tailwindcss/oxide-wasm32-wasi@4.3.3"
+  - "@tailwindcss/oxide-win32-arm64-msvc@4.3.3"
+  - "@tailwindcss/oxide-win32-x64-msvc@4.3.3"
+  - "@tailwindcss/oxide@4.3.3"
+  - "@tailwindcss/postcss@4.3.3"
+  - autoprefixer@10.5.4
+  - caniuse-lite@1.0.30001806
+  - tailwindcss@4.3.3
+  - "@atcute/bluesky@4.0.16"
+  - "@playwright/test@1.62.0"
+  - playwright-core@1.62.0
+  - playwright@1.62.0
+  - "@cloudflare/workers-types@5.20261016.1 || 5.20261113.1"
+  - miniflare@5.20261012.1-beta || 5.20261217.1
+  - wrangler@4.151.1 || 4.176.2
+  - hono@5.0.5
+overrides:
+  # These plugins are validated against ESLint 10 by frontend's verify:eslint.
+  eslint-plugin-import@2.32.0>eslint: ^10.17.0
+  eslint-plugin-jsx-a11y@6.10.2>eslint: ^10.17.0
+  eslint-plugin-react@7.37.5>eslint: ^10.17.0
+  # Use the same nonce instance for Mantine and react-style-singleton.
+  get-nonce: 1.0.1
+  "@modelcontextprotocol/sdk": ^1.26.0
+  fast-xml-parser: ^5.7.1
+  flatted: ^3.4.2
+  zod: ^4.3.6
+  minimatch: ^11.0.2
+  glob: ^14.0.3
+  postcss: 8.5.26
+  nanoid: 3.3.18
+  "@atcute/time-ms": 1.2.3
+  "@atcute/util-text": 1.1.1
+  "@emnapi/runtime": 1.11.2
+  brace-expansion: 5.0.12
+  qs: 6.17.1
+  caniuse-lite: 1.0.30001806
+  postcss-selector-parser: 7.1.8
+  terser: ^5.51.3
+  update-browserslist-db: 1.2.3
+  js-yaml: ^4.3.2
+  undici: 7.30.1
+  sharp: 0.35.5
+  # Keep the backend's Hono 5 and its own Vite version independent.
+  hono@<5: ^4.12.23
+  vite@8.4.6: 8.3.7
