@@ -36,7 +36,15 @@ jobs:
         run: python -m pip install --disable-pip-version-check --no-input "semgrep==1.190.0"
 
       - name: Run Semgrep scan
-        run: semgrep scan --config=auto --metrics=off --sarif --output semgrep.sarif
+        run: |
+          semgrep scan \
+            --metrics=off \
+            --config p/default \
+            --config p/typescript \
+            --config p/react \
+            --config p/golang \
+            --sarif \
+            --output semgrep.sarif
 
       - name: Upload SARIF file
         uses: github/codeql-action/upload-sarif@v4
