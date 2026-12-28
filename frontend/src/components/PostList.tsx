@@ -48,9 +48,9 @@ const AccountPostList: React.FC<PostListProps> = ({
 
     const isMounted = useRef(true);
     const requestGeneration = useRef(0);
-    const isCurrentRequest = (generation: number) => isMounted.current
+    const isCurrentRequest = useCallback((generation: number) => isMounted.current
         && generation === requestGeneration.current
-        && useXrpcAgentStore.getState().did === loginDid;
+        && useXrpcAgentStore.getState().did === loginDid, [loginDid]);
     const observerTarget = useRef<HTMLDivElement>(null);
 
     const getPosts = useCallback(async (currentCursor: string, isInitial: boolean = false) => {
@@ -117,7 +117,7 @@ const AccountPostList: React.FC<PostListProps> = ({
                 setIsLoading(false);
             }
         }
-    }, [agent, did, loginDid]);
+    }, [agent, did, isCurrentRequest]);
 
     const isSessionChecked = useXrpcAgentStore(state => state.isSessionChecked);
 

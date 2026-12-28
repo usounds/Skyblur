@@ -1,7 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { handle } from '../store';
 import * as AuthUtils from '@/logic/AuthUtils';
-import { UkSkyblurPostStore } from '@/lexicon/index';
 import * as ListVisibility from '../listVisibility';
 
 vi.mock('@/logic/AuthUtils');

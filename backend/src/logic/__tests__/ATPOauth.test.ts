@@ -217,7 +217,6 @@ describe('ATPOauth', () => {
 
             // GET
             // Mock return with transformation
-            const storedData = { buffer: { __type: 'Uint8Array', data: [1, 2, 3] } };
             // Use mocked encryption response if encryption is active... 
             // Let's rely on internal methods being called.
 

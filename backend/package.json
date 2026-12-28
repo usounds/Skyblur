@@ -12,7 +12,8 @@
     "update": "pnpm dlx npm-check-updates -u --reject \"prisma,@prisma/client\" && pnpm install",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src test --deny-warnings"
   },
   "dependencies": {
     "@atcute/atproto": "^5.0.0",
@@ -34,6 +35,7 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",
+    "oxlint": "^1.99.0",
     "typescript": "^7.1.2",
     "unenv": "2.0.0-rc.24",
     "vite": "8.4.5",

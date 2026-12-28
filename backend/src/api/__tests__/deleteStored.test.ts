@@ -48,8 +48,6 @@ describe('deleteStored API', () => {
         const c: any = { req: { raw: request }, env };
 
         const res = await handle(c);
-        const json = await (res as Response).json();
-
         expect((res as Response).status).toBe(403);
     });
 

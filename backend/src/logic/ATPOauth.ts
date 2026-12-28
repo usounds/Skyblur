@@ -309,7 +309,6 @@ export async function getOAuthClient(env: Env, apiOrigin: string) {
     }
 
     // AppView (フロントエンド) のオリジン
-    const appViewOrigin = env.APPVIEW_HOST ? `https://${env.APPVIEW_HOST}` : 'https://skyblur.uk';
 
     const clientId = `${effectiveOrigin}/oauth/client-metadata.json`;
     const jwksUri = `${effectiveOrigin}/oauth/jwks.json`;

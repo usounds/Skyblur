@@ -111,7 +111,7 @@ export async function getDecrypt(pds: string, repo: string, cid: string, passwor
         let decryptedText = JSON.parse(decoder.decode(decrypted)) as { text: string, additional: string }
 
         return { text: decryptedText.text, additional: decryptedText.additional };
-    } catch (e) {
+    } catch {
         throw new Error("Decrypt failed.");
     }
 }

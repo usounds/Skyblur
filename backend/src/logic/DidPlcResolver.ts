@@ -10,9 +10,9 @@ import type {
 export function getResolver() {
   const plcResolver: DIDResolver = async (
     did: string,
-    parsed: ParsedDID,
-    resolver: Resolvable,
-    options: DIDResolutionOptions
+    _parsed: ParsedDID,
+    _resolver: Resolvable,
+    _options: DIDResolutionOptions
   ): Promise<DIDResolutionResult> => {
     const encodedDid = encodeURIComponent(did);
     const didUrl = `https://plc.directory/${encodedDid}`;

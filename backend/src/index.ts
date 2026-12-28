@@ -13,7 +13,7 @@ import { PostMirrorDO } from "@/api/PostMirrorDO"
 import { JetstreamIngestDO } from "@/api/JetstreamIngestDO"
 import { Hono, type Context } from 'hono'
 import { cors } from 'hono/cors'
-import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
+import { getCookie, setCookie } from 'hono/cookie'
 import { DurableObject } from "cloudflare:workers";
 import { Client } from "@atcute/client";
 import type { OAuthSession } from "@atcute/oauth-node-client";
@@ -123,7 +123,7 @@ const allowedOrigins = [
 ];
 
 app.use('*', cors({
-  origin: (origin, c) => {
+  origin: (origin) => {
     const allowedOrigins = [
       'https://dev.skyblur.uk',
       'https://skyblur.uk',
@@ -131,7 +131,7 @@ app.use('*', cors({
     ];
 
     // 許可されたオリジンまたは *.skyblur.uk サブドメインのみ許可
-    if (allowedOrigins.includes(origin) || (origin && origin.match(/^https:\/\/[^\/]*\.skyblur\.uk$/))) {
+    if (allowedOrigins.includes(origin) || (origin && origin.match(/^https:\/\/[^/]*\.skyblur\.uk$/))) {
       return origin;
     }
 
@@ -199,13 +199,13 @@ app.use('*', async (c, next) => {
   // Origin ヘッダーの検証
   const isValidOrigin = origin && (
     allowedOrigins.includes(origin) ||
-    /^https:\/\/[^\/]*\.skyblur\.uk$/.test(origin)
+    /^https:\/\/[^/]*\.skyblur\.uk$/.test(origin)
   );
 
   // Referer ヘッダーの検証（Origin がない場合のフォールバック）
   const isValidReferer = referer && (
     allowedOrigins.some(o => referer.startsWith(o)) ||
-    /^https:\/\/[^\/]*\.skyblur\.uk\//.test(referer)
+    /^https:\/\/[^/]*\.skyblur\.uk\//.test(referer)
   );
 
   // Origin または Referer のいずれかが有効であれば許可
@@ -266,12 +266,8 @@ async function withSession(
       // 競合状態を避けるためにランダムな待機時間を設ける (500ms - 1500ms)
       await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
 
-      try {
-        const session = await restoreSession(oauth, did);
-        return await callback(session);
-      } catch (retryError) {
-        throw retryError;
-      }
+      const session = await restoreSession(oauth, did);
+      return await callback(session);
     }
     throw e;
   }
@@ -311,7 +307,7 @@ app.get('/oauth/jwks.json', (c) => {
   }
 
   const privateKey = JSON.parse(privateKeyRaw);
-  const { d, ...publicKey } = privateKey;
+  const { d: _d, ...publicKey } = privateKey;
   if (!publicKey.kid) publicKey.kid = 'k1';
   if (!publicKey.alg) publicKey.alg = 'ES256';
 
@@ -377,8 +373,6 @@ app.get('/oauth/session', async (c) => {
     }
 
     const did = rawDid.substring(0, lastDotIndex);
-    const signature = rawDid.substring(lastDotIndex + 1);
-
     const expectedSigned = await signDid(did, secret);
     if (rawDid !== expectedSigned) {
       return c.json({ authenticated: false });
@@ -472,17 +466,6 @@ app.post('/oauth/logout', async (c) => {
 });
 
 app.post('/oauth/soft-logout', async (c) => {
-  const rawDid = getCookie(c, 'oauth_did');
-
-  if (rawDid) {
-    const lastDotIndex = rawDid.lastIndexOf('.');
-    if (lastDotIndex !== -1) {
-      const did = rawDid.substring(0, lastDotIndex);
-      // キャッシュをクリア（署名検証はスキップしても良いが、念のため形式チェック程度にDID抽出）
-
-    }
-  }
-
   const domain = c.env.APPVIEW_HOST ? `.${c.env.APPVIEW_HOST.split('.').slice(-2).join('.')}` : undefined;
   const origin = getRequestOrigin(c.req.raw, c.env);
   const isSecure = origin.startsWith('https');

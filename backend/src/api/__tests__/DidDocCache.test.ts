@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { handle } from '../DidDocCache';
 import { Resolver } from 'did-resolver';
 
@@ -87,6 +87,7 @@ describe('DidDocCache API', () => {
         // Should trigger cache update
         expect(mockWaitUntil).toHaveBeenCalled();
         const putCall = mockFetch.mock.calls.find((call: any) => call[0].method === 'PUT' || (call[0] instanceof Request && call[0].method === 'PUT'));
+        expect(putCall).toBeDefined();
         // Note: The implementation uses `new Request(..., { method: 'PUT' })`. 
         // Vitest spy captures the Request object. 
         // We can inspect the last call to fetch which should be the PUT.

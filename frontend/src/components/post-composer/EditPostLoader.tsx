@@ -415,7 +415,7 @@ export function EditPostLoader({ did, rkey, onBack, children }: EditPostLoaderPr
     agent,
     apiProxyAgent,
     isSessionChecked,
-    locale.CreatePost_NeedLoginTitle,
+    locale,
     loginDid,
     routeParams,
   ]);

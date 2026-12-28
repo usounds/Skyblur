@@ -120,7 +120,8 @@ describe("AuthenticationTitle with FedCM support", () => {
     });
 
     expect(AtPassport).toHaveBeenCalledWith(expect.objectContaining({
-      baseUrl: "https://preview.atpassport.net",
+      callbackUrl: "https://skyblur.uk/api/oauth/atpassport",
+      requiredParams: ["redirect_uri"],
       fedcm: true,
     }));
 
@@ -133,7 +134,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     });
   });
 
-  it("uses the preview @passport origin on the dev Skyblur host", async () => {
+  it("uses the dev Skyblur callback for @passport", async () => {
     const user = userEvent.setup();
 
     delete (window as any).location;
@@ -154,7 +155,8 @@ describe("AuthenticationTitle with FedCM support", () => {
 
     await waitFor(() => {
       expect(AtPassport).toHaveBeenCalledWith(expect.objectContaining({
-        baseUrl: "https://preview.atpassport.net",
+        callbackUrl: "https://dev.skyblur.uk/api/oauth/atpassport",
+        requiredParams: ["redirect_uri"],
         fedcm: true,
       }));
       expect(passportMocks.requestHandleAssist).toHaveBeenCalledOnce();

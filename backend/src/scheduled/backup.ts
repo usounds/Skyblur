@@ -73,7 +73,7 @@ async function backupNamespace(
     } while (cursor);
 }
 
-export async function handleBackup(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+export async function handleBackup(event: ScheduledEvent, env: Env, _ctx: ExecutionContext) {
     if (!env.CLOUDFLARE_ACCOUNT_ID) {
         console.error("CLOUDFLARE_ACCOUNT_ID is not set.");
         return;

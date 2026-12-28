@@ -47,7 +47,7 @@ if (!process.env.APPVIEW_HOST) {
             const match = content.match(/"APPVIEW_HOST":\s*"([^"]+)"/);
             if (match) appviewHost = match[1];
         }
-    } catch (e) { }
+    } catch { }
 }
 
 const jwk = JSON.parse(jwkStr);

@@ -7,7 +7,6 @@ import * as ListVisibility from '../listVisibility';
 import * as AuthUtils from '@/logic/AuthUtils';
 import * as JWTTokenHandler from '@/logic/JWTTokenHandler';
 import * as CryptHandler from '@/logic/CryptHandler';
-import { Client } from '@atcute/client';
 
 // Mocks
 vi.mock('@/logic/AuthUtils');
