@@ -264,36 +264,6 @@ async function confirmSimpleModeChange(page: import("@playwright/test").Page) {
   await expect(changeModeDialog).toBeHidden();
 }
 
-async function confirmComposerBack(page: import("@playwright/test").Page) {
-  const confirmMessage = page.getByText("Your changes will not be saved. Are you sure you want to go back?");
-  if (!await confirmMessage.isVisible({ timeout: 1_000 }).catch(() => false)) {
-    await page.getByRole("button", { name: "Back" }).first().click({ force: true });
-    if (await confirmMessage.isVisible({ timeout: 1_000 }).catch(() => false)) {
-      // fall through to the confirmation dialog flow below
-    } else {
-      if (!page.url().endsWith("/console")) {
-        await page.goBack().catch(() => {});
-      }
-      await expect(page).toHaveURL(/\/console$/, { timeout: 5_000 });
-      return;
-    }
-  }
-  await expect(confirmMessage).toBeVisible();
-  const dialog = page.getByRole("dialog", { name: "Confirm" }).filter({
-    hasText: "Your changes will not be saved. Are you sure you want to go back?",
-  });
-  const backButton = dialog.getByRole("button", { name: "Back", exact: true });
-  await backButton.click({ force: true });
-  await expect(dialog).toBeHidden({ timeout: 3_000 }).catch(async () => {
-    if (await dialog.isVisible({ timeout: 500 }).catch(() => false)) {
-      await backButton.click({ force: true, timeout: 1_000 }).catch(() => {});
-    }
-    await expect(dialog).toBeHidden();
-  });
-  await expect(page).toHaveURL(/\/console$/, { timeout: 20_000 });
-  await expect(page.getByRole("link", { name: "Create a post" })).toBeVisible({ timeout: 20_000 });
-}
-
 async function restoreUnexpectedCreateDraft(page: import("@playwright/test").Page) {
   const restoreDialog = page.getByRole("dialog", { name: "Would you like to restore the content you entered halfway?" });
   if (!await restoreDialog.isVisible({ timeout: 500 }).catch(() => false)) return false;
@@ -3053,8 +3023,7 @@ test("/console restores and discards draft content in the create form", async ({
   await openCreateComposer(page);
   await page.getByPlaceholder("Please enter the content.").fill("Draft E2E [secret] text");
   await page.getByPlaceholder("Enter additional information if necessary.").fill("Draft E2E additional");
-  await page.getByRole("button", { name: "Back" }).click();
-  await confirmComposerBack(page);
+  await page.goto("/console");
   await expect(page.getByText(/E2E Tester/)).toBeVisible();
 
   await clickCreateComposer(page);
@@ -3062,13 +3031,9 @@ test("/console restores and discards draft content in the create form", async ({
   await page.getByRole("button", { name: "Restore" }).click();
   await expect(page.getByPlaceholder("Please enter the content.")).toHaveValue("Draft E2E [secret] text");
   await expect(page.getByPlaceholder("Enter additional information if necessary.")).toHaveValue("Draft E2E additional");
-  await page.getByRole("button", { name: "Back" }).click();
-  await confirmComposerBack(page);
+  await page.goto("/console");
   await expect(page.getByText(/E2E Tester/)).toBeVisible();
 
-  await page.evaluate(() => {
-    window.sessionStorage.removeItem("skyblur.post-composer.active-create-session");
-  });
   await clickCreateComposer(page);
   await expect(page.getByRole("dialog", { name: "Would you like to restore the content you entered halfway?" })).toBeVisible();
   await page.getByRole("button", { name: "Delete" }).click();
@@ -3086,8 +3051,7 @@ test("/console cancels draft restore by returning to console without deleting th
   await gotoAndSkipIfUnavailable(page, "/console");
   await openCreateComposer(page);
   await page.getByPlaceholder("Please enter the content.").fill("Cancel draft [secret] text");
-  await page.getByRole("button", { name: "Back" }).click();
-  await confirmComposerBack(page);
+  await page.goto("/console");
   await expect(page.getByText(/E2E Tester/)).toBeVisible();
 
   await clickCreateComposer(page);
@@ -3112,8 +3076,7 @@ test("/console keeps the restore modal open when tapping outside it", async ({
   await gotoAndSkipIfUnavailable(page, "/console");
   await openCreateComposer(page);
   await page.getByPlaceholder("Please enter the content.").fill("Backdrop draft [secret] text");
-  await page.getByRole("button", { name: "Back" }).click();
-  await confirmComposerBack(page);
+  await page.goto("/console");
   await expect(page.getByText(/E2E Tester/)).toBeVisible();
 
   await clickCreateComposer(page);
@@ -3142,8 +3105,7 @@ test("/console restores draft content with a selected reply target", async ({
   await selectReplyTarget(page);
   await expect(page.getByText("E2E reply target post")).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Back" }).click();
-  await confirmComposerBack(page);
+  await page.goto("/console");
   await expect(page.getByText(/E2E Tester/)).toBeVisible();
 
   await clickCreateComposer(page);
@@ -3168,8 +3130,7 @@ test("/console restores the saved reply target from the local draft", async ({
   await expect(page.getByText("E2E reply target post")).toBeVisible();
   await selectReplyTarget(page);
   await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Back" }).click();
-  await confirmComposerBack(page);
+  await page.goto("/console");
   await expect(page.getByText(/E2E Tester/)).toBeVisible();
 
   await useLoggedInOAuthMock(page, context, baseURL, { replyResolveStatus: 500 });

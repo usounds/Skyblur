@@ -7,7 +7,7 @@ import { ShareActions } from "@/components/share/ShareActions";
 import { useLocale } from "@/state/Locale";
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
 import { Alert, Button, Group, Modal, Paper, Stack, Text, ThemeIcon } from "@mantine/core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactElement } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { EditPostLoader } from "./EditPostLoader";
 import { PostComposerScreen } from "./PostComposerScreen";
@@ -19,6 +19,8 @@ import { buildSkyblurCheckSummary } from "@/logic/postComposer/skyblurCheck";
 import { useComposerLocaleSwitchGuardStore } from "@/state/ComposerLocaleSwitchGuard";
 import { clearSensitiveDraft, useSensitiveDraftStore } from "@/state/SensitiveDraft";
 import { fromReplyPostSnapshot, useTempPostStore } from "@/state/TempPost";
+import { notifications } from "@mantine/notifications";
+import { deletePostDraft, draftPreview, getPostDraft, savePostDraft, type PostDraft } from "@/state/PostDrafts";
 import { useRouter } from "next/navigation";
 import type { PostComposerInitialData, PostComposerState, SavePlan } from "@/types/postComposer";
 import { VISIBILITY_LIST, VISIBILITY_PASSWORD, VISIBILITY_PUBLIC, type PostView, type VisibilityValue } from "@/types/types";
@@ -28,29 +30,15 @@ type PostComposerRouteScaffoldProps = {
   mode: "create" | "edit";
   didParam?: string;
   rkeyParam?: string;
+  draftIdParam?: string;
   initialEditData?: PostComposerInitialData;
   onExit?: () => void;
 };
-
-const activeCreateSessionKey = "skyblur.post-composer.active-create-session";
 
 type PostedShareState = {
   url: string;
   text: string;
 };
-
-function hasActiveCreateSession() {
-  return typeof window !== "undefined" && window.sessionStorage.getItem(activeCreateSessionKey) === "1";
-}
-
-function setActiveCreateSession(active: boolean) {
-  if (typeof window === "undefined") return;
-  if (active) {
-    window.sessionStorage.setItem(activeCreateSessionKey, "1");
-  } else {
-    window.sessionStorage.removeItem(activeCreateSessionKey);
-  }
-}
 
 function safeDecode(value?: string) {
   if (!value) return "";
@@ -67,9 +55,8 @@ function buildPostPath(did: string, blurUri: string) {
   return `/post/${did}/${rkey}`;
 }
 
-function syncCreateDraft(state: PostComposerState, authorDid?: string) {
+function syncCreateDraft(state: PostComposerState, authorDid: string, draftId: string) {
   if (!authorDid || useXrpcAgentStore.getState().did !== authorDid) return;
-  setActiveCreateSession(true);
 
   const tempPost = useTempPostStore.getState();
 
@@ -80,17 +67,18 @@ function syncCreateDraft(state: PostComposerState, authorDid?: string) {
   tempPost.setListUri(state.visibility === VISIBILITY_LIST ? state.listUri : undefined);
   tempPost.setText(state.text);
   tempPost.setAdditional(state.additional);
-  tempPost.setEncryptKey(state.visibility === VISIBILITY_PASSWORD ? state.password : "");
+  tempPost.setEncryptKey("");
+  useTempPostStore.setState({ draftId, threadGate: state.threadGate, postGate: state.postGate });
   tempPost.setReply(state.replyPost?.uri ?? "");
   tempPost.setReplyPost(state.replyPost);
 }
 
 export function PostComposerRouteScaffold(props: PostComposerRouteScaffoldProps) {
   const did = useXrpcAgentStore((state) => state.did);
-  return <AccountPostComposerRouteScaffold key={did || "anonymous"} {...props} />;
+  return <AccountPostComposerRouteScaffold key={`${did || "anonymous"}:${props.draftIdParam ?? ""}`} {...props} />;
 }
 
-function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEditData, onExit }: PostComposerRouteScaffoldProps) {
+function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, draftIdParam, initialEditData, onExit }: PostComposerRouteScaffoldProps) {
   const { localeData: locale } = useLocale();
   const router = useRouter();
   const setHasUnsavedComposerChanges = useComposerLocaleSwitchGuardStore((state) => state.setHasUnsavedComposerChanges);
@@ -116,7 +104,7 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
   const sensitivePassword = useSensitiveDraftStore((state) => state.password || state.encryptKey);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [restorePostData, setRestorePostData] = useState(false);
-  const initialRestoreDecision = mode === "create" && hasActiveCreateSession() ? "fresh" : "pending";
+  const initialRestoreDecision = "pending" as const;
   const [restoreDecision, setRestoreDecision] = useState<"pending" | "restored" | "fresh">(initialRestoreDecision);
   const restoreDecisionRef = useRef<"pending" | "restored" | "fresh">(initialRestoreDecision);
   const suppressCreateDraftSyncRef = useRef(false);
@@ -126,30 +114,28 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
   const [restoredReplyPost, setRestoredReplyPost] = useState<PostView | undefined>();
   const [isTempReplyResolved, setIsTempReplyResolved] = useState(mode !== "create");
   const [restoreReplyWarning, setRestoreReplyWarning] = useState("");
+  const [chosenDraft, setChosenDraft] = useState<PostDraft | null>(null);
+  const [selectedDraftLoaded, setSelectedDraftLoaded] = useState(!draftIdParam);
+  const draftId = useRef<string | undefined>(undefined);
   const [postedShare, setPostedShare] = useState<PostedShareState | null>(null);
 
   const routeDid = useMemo(() => safeDecode(didParam), [didParam]);
   const commitRestoreDecision = useCallback((decision: "pending" | "restored" | "fresh") => {
     restoreDecisionRef.current = decision;
-    if (mode === "create" && decision !== "pending") setActiveCreateSession(true);
     setRestoreDecision(decision);
-  }, [mode]);
+  }, []);
   const exitToConsole = useCallback((state?: PostComposerState) => {
-    if (mode === "create" && state) {
-      syncCreateDraft(state, did);
-    }
     suppressCreateDraftSyncRef.current = true;
-    setActiveCreateSession(false);
+    if (mode === "create" && state) clearTempPost();
     setHasUnsavedComposerChanges(false);
     if (onExit) {
       onExit();
       return;
     }
     router.push("/console");
-  }, [did, mode, onExit, router, setHasUnsavedComposerChanges]);
+  }, [clearTempPost, mode, onExit, router, setHasUnsavedComposerChanges]);
   const completeToConsole = useCallback(() => {
     suppressCreateDraftSyncRef.current = true;
-    setActiveCreateSession(false);
     setHasUnsavedComposerChanges(false);
     if (onExit) {
       onExit();
@@ -160,10 +146,25 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
     isActiveRef.current = true;
     return () => {
       isActiveRef.current = false;
-      setActiveCreateSession(false);
       setHasUnsavedComposerChanges(false);
     };
   }, [setHasUnsavedComposerChanges]);
+  useEffect(() => {
+    if (mode !== "create" || !did || !draftIdParam || restoreDecision !== "fresh") return;
+    let active = true;
+    getPostDraft(did, draftIdParam).then(draft => {
+      if (!active) return;
+      if (!draft) throw new Error("Draft not found");
+      draftId.current = draft.id;
+      setChosenDraft(draft);
+      setSelectedDraftLoaded(true);
+    }).catch(() => {
+      if (!active) return;
+      notifications.show({ color: "red", message: locale.PostComposer_DraftError });
+      router.replace("/console");
+    });
+    return () => { active = false; };
+  }, [mode, did, draftIdParam, restoreDecision, locale.PostComposer_DraftError, router]);
   const routeRkey = useMemo(() => safeDecode(rkeyParam), [rkeyParam]);
   const hasInlineEditData = mode === "edit" && !!initialEditData;
   const hasInvalidEditParams = mode === "edit" && !hasInlineEditData && (!routeDid || !routeRkey);
@@ -177,7 +178,9 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
       authorDid: did,
       text: isPassword ? sensitiveText : tempText,
       additional: isPassword ? sensitiveAdditional : tempAdditional,
-      password: isPassword ? sensitivePassword : "",
+      password: "",
+      threadGate: useTempPostStore.getState().threadGate,
+      postGate: useTempPostStore.getState().postGate,
       simpleMode: tempSimpleMode,
       limitConsecutive: tempLimitConsecutive,
       visibility,
@@ -196,7 +199,6 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
     tempSimpleMode,
     tempText,
     tempVisibility,
-    sensitivePassword,
     restoredReplyPost,
     tempReplyPostSnapshot,
   ]);
@@ -217,8 +219,8 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
     visibility: VISIBILITY_PUBLIC as VisibilityValue,
     passwordUnlocked: false,
 	  }), [did]);
-  const shouldUsePersistedCreateDraft = restoreDecision === "restored" || (initialRestoreDecision === "fresh" && hasCreateDraft);
-  const activeCreateInitialData = shouldUsePersistedCreateDraft ? createInitialData : emptyCreateInitialData;
+  const shouldUsePersistedCreateDraft = restoreDecision === "restored";
+  const activeCreateInitialData = chosenDraft?.data ?? (shouldUsePersistedCreateDraft ? initialCreateDraft ?? createInitialData : emptyCreateInitialData);
 
   useEffect(() => {
     if (mode !== "create") return;
@@ -385,7 +387,7 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
             centered
           >
             <Text style={{ whiteSpace: "pre-wrap" }}>
-              {initialCreateDraft?.text ?? ""}
+              {draftPreview(initialCreateDraft, locale.CreatePost_OmmitChar)}
             </Text>
             {restoreReplyWarning && (
               <Alert icon={<AlertTriangle size={16} />} color="yellow" variant="light" mt="md">
@@ -418,6 +420,7 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
                 variant="filled"
                 onClick={() => {
                   setRestorePostData(false);
+                  draftId.current = useTempPostStore.getState().draftId;
                   commitRestoreDecision("restored");
                 }}
               >
@@ -430,68 +433,94 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
     );
   }
 
-  const renderComposer = (initialData?: PostComposerInitialData) => (
-      <PostComposerScreen
-      key={mode === "create" ? restoreDecision : initialData?.blurUri}
-      initialData={initialData ?? activeCreateInitialData}
-      onBack={exitToConsole}
-      onStateChange={(state) => {
-        if (!isActiveRef.current || useXrpcAgentStore.getState().did !== did) return;
-        if (mode === "create" && suppressCreateDraftSyncRef.current) {
-          return;
-        }
-        setHasUnsavedComposerChanges(state.dirty);
-        if (mode === "create") {
-          syncCreateDraft(state, did);
-        }
-      }}
-      requiresRelogin={missingScopes.length > 0}
-      onSubmit={async (state, plan) => {
-        const result = await postComposerSave({ state, plan, did, agent, apiProxyAgent, locale, initialData });
-        if (!isActiveRef.current || useXrpcAgentStore.getState().did !== did) return result;
-        if (result.status === "success") {
-          suppressCreateDraftSyncRef.current = true;
-          clearSensitiveDraft();
-          clearTempPost();
-          setActiveCreateSession(false);
-          setHasUnsavedComposerChanges(false);
-          if (mode === "create") {
-            const path = buildPostPath(did, result.blurUri);
-            setPostedShare({
-              url: result.skyblurUrl ?? `${window.location.origin}${path}`,
-              text: state.textForBluesky || state.blurredText,
-            });
-            return result;
-          }
-          completeToConsole();
-        }
-        return result;
-      }}
-      renderStep={({ state, setState, goToStep, stepError, stepErrorMessage }) => {
-        if (state.step === "write") return <WriteStep state={state} setState={setState} stepError={stepError} stepErrorMessage={stepErrorMessage} />;
-        if (state.step === "audience") return (
-          <AudienceStep
-            state={state}
-            setState={setState}
-            initialData={initialData}
-            defaultDetailsOpened={mode === "create"}
-            stepError={stepError}
-            stepErrorMessage={stepErrorMessage}
-          />
-        );
+  if (mode === "create" && restoreDecision === "fresh" && !selectedDraftLoaded) {
+    return <PageLoading />;
+  }
 
-        const planResult = buildPostComposerSavePlan(state, initialData);
-        if ("error" in planResult) {
-          return null;
-        }
-        return (
-          <SkyblurCheckStep
-            summary={buildSkyblurCheckSummary(state, planResult as SavePlan)}
-            requiresRelogin={missingScopes.length > 0}
-            onFix={(target) => goToStep(target.step)}
-          />
-        );
-      }}
+  const handleSaveDraft = async (state: PostComposerState) => {
+    const id = draftId.current ??= crypto.randomUUID();
+    await savePostDraft(id, did, state);
+    if (!isActiveRef.current || useXrpcAgentStore.getState().did !== did) return;
+    notifications.show({ message: locale.PostComposer_DraftSaved });
+    exitToConsole(state);
+  };
+  const handleStateChange = (state: PostComposerState) => {
+    if (!isActiveRef.current || useXrpcAgentStore.getState().did !== did) return;
+    if (mode === "create" && suppressCreateDraftSyncRef.current) {
+      return;
+    }
+    setHasUnsavedComposerChanges(state.dirty);
+    if (mode === "create") {
+      syncCreateDraft(state, did, draftId.current ??= crypto.randomUUID());
+    }
+  };
+  const handleSubmit = async (state: PostComposerState, plan: SavePlan, initialData?: PostComposerInitialData) => {
+    const submittedDraftId = draftId.current;
+    const result = await postComposerSave({ state, plan, did, agent, apiProxyAgent, locale, initialData });
+    if (result.status === "success" && mode === "create" && submittedDraftId) {
+      try {
+        await deletePostDraft(did, submittedDraftId);
+      } catch {
+        if (isActiveRef.current) notifications.show({ color: "red", message: locale.PostComposer_DraftError });
+      }
+    }
+    if (!isActiveRef.current || useXrpcAgentStore.getState().did !== did) return result;
+    if (result.status === "success") {
+      suppressCreateDraftSyncRef.current = true;
+      if (mode === "create") {
+        clearSensitiveDraft();
+        clearTempPost();
+      }
+      setHasUnsavedComposerChanges(false);
+      if (mode === "create") {
+        const path = buildPostPath(did, result.blurUri);
+        setPostedShare({
+          url: result.skyblurUrl ?? `${window.location.origin}${path}`,
+          text: state.textForBluesky || state.blurredText,
+        });
+        return result;
+      }
+      completeToConsole();
+    }
+    return result;
+  };
+  const renderStep = ({ state, setState, goToStep, stepError, stepErrorMessage }: Parameters<ComponentProps<typeof PostComposerScreen>["renderStep"]>[0], initialData?: PostComposerInitialData) => {
+    if (state.step === "write") return <WriteStep state={state} setState={setState} stepError={stepError} stepErrorMessage={stepErrorMessage} />;
+    if (state.step === "audience") return (
+      <AudienceStep
+        state={state}
+        setState={setState}
+        initialData={initialData}
+        defaultDetailsOpened={mode === "create"}
+        stepError={stepError}
+        stepErrorMessage={stepErrorMessage}
+      />
+    );
+
+    const planResult = buildPostComposerSavePlan(state, initialData);
+    if ("error" in planResult) {
+      return null;
+    }
+    return (
+      <SkyblurCheckStep
+        summary={buildSkyblurCheckSummary(state, planResult as SavePlan)}
+        requiresRelogin={missingScopes.length > 0}
+        onFix={(target) => goToStep(target.step)}
+      />
+    );
+  };
+  const composer: ReactElement<ComponentProps<typeof PostComposerScreen>> = (
+    <PostComposerScreen
+      key={mode === "create" ? chosenDraft?.id ?? restoreDecision : initialEditData?.blurUri}
+      initialData={initialEditData ?? activeCreateInitialData}
+      onBack={exitToConsole}
+      savedDraft={!!chosenDraft}
+      restoredDraft={!chosenDraft && restoreDecision === "restored"}
+      onSaveDraft={mode === "create" ? handleSaveDraft : undefined}
+      onStateChange={handleStateChange}
+      requiresRelogin={missingScopes.length > 0}
+      onSubmit={(state, plan) => handleSubmit(state, plan, initialEditData)}
+      renderStep={(args) => renderStep(args, initialEditData)}
     />
   );
 
@@ -507,13 +536,18 @@ function AccountPostComposerRouteScaffold({ mode, didParam, rkeyParam, initialEd
               : locale.PostComposer_LoadErrorDifferentAccount}
           </Alert>
         ) : initialEditData ? (
-          renderComposer(initialEditData)
+          composer
         ) : mode === "edit" ? (
           <EditPostLoader did={routeDid} rkey={routeRkey} onBack={exitToConsole}>
-            {(initialData) => renderComposer(initialData)}
+            {(initialData) => cloneElement(composer, {
+              key: initialData.blurUri,
+              initialData,
+              onSubmit: (state, plan) => handleSubmit(state, plan, initialData),
+              renderStep: args => renderStep(args, initialData),
+            })}
           </EditPostLoader>
         ) : (
-          renderComposer()
+          composer
         )}
       </main>
       <Modal

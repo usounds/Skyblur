@@ -34,6 +34,9 @@ type PostComposerRenderArgs = {
 
 type PostComposerScreenProps = {
   initialData?: PostComposerInitialData;
+  onSaveDraft?: (state: PostComposerState) => Promise<void>;
+  savedDraft?: boolean;
+  restoredDraft?: boolean;
   onBack?: (state: PostComposerState) => void;
   onStateChange?: (state: PostComposerState) => void;
   requiresRelogin?: boolean;
@@ -124,6 +127,9 @@ export function shouldConfirmComposerBack(state: PostComposerState) {
 export function PostComposerScreen({
   initialData,
   onBack,
+  onSaveDraft,
+  savedDraft,
+  restoredDraft,
   onStateChange,
   requiresRelogin = false,
   buildSavePlan,
@@ -135,6 +141,21 @@ export function PostComposerScreen({
   const [submitError, setSubmitError] = useState("");
   const [attemptedStep, setAttemptedStep] = useState<ComposerStep | null>(null);
   const [confirmBackOpened, setConfirmBackOpened] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const draftSaveLock = useRef(false);
+  const canSaveDraft = !!(state.text.trim() || state.additional.trim());
+  const handleSaveDraft = async () => {
+    if (!onSaveDraft || draftSaveLock.current || !canSaveDraft || state.submitting) return;
+    draftSaveLock.current = true;
+    setSavingDraft(true);
+    try {
+      await onSaveDraft(state);
+    } catch {
+      notifications.show({ color: "red", message: locale.PostComposer_DraftError });
+      draftSaveLock.current = false;
+      setSavingDraft(false);
+    }
+  };
   const hasMountedRef = useRef(false);
 
   const setState = useCallback((patch: Partial<PostComposerState>) => {
@@ -178,7 +199,7 @@ export function PostComposerScreen({
       };
     }
     return { ok: true as const, plan: result };
-  }, [buildSavePlan, initialData, state]);
+  }, [buildSavePlan, initialData, state, locale.PostComposer_ErrorUnsupportedStorageChange]);
   const planStepError = savePlanResult && !savePlanResult.ok ? savePlanResult.fixTarget : undefined;
   const getBlockingStepError = useCallback((step: ComposerStep) => {
     const stepError = getStepError(state, step);
@@ -221,12 +242,13 @@ export function PostComposerScreen({
   }, [state.dirty]);
 
   const handleBack = () => {
+    if (savingDraft || state.submitting) return;
     if (state.step !== "write") {
       const previousStep = stepOrder[Math.max(0, currentStepIndex - 1)];
       goToStep(previousStep);
       return;
     }
-    if (shouldConfirmComposerBack(state)) {
+    if (restoredDraft || (savedDraft ? state.dirty : shouldConfirmComposerBack(state))) {
       setConfirmBackOpened(true);
       return;
     }
@@ -282,15 +304,15 @@ export function PostComposerScreen({
   const canSubmit = state.step === "check" && !requiresRelogin && !firstBlockingStep && !!onSubmit && !!savePlanResult?.ok;
 
   return (
-    <Stack gap="lg">
+    <Stack gap="lg" inert={savingDraft} aria-busy={savingDraft}>
       <Modal
         opened={confirmBackOpened}
-        onClose={() => setConfirmBackOpened(false)}
-        title={locale.CreatePost_ConfirmBackTitle}
+        onClose={() => { if (!savingDraft) setConfirmBackOpened(false); }}
+        title={onSaveDraft ? locale.PostComposer_DraftConfirm : locale.CreatePost_ConfirmBackTitle}
         centered
       >
-        <Text>{locale.CreatePost_ConfirmBackDescription}</Text>
-        <Group mt="md" justify="flex-end">
+        {!onSaveDraft && <Text>{locale.CreatePost_ConfirmBackDescription}</Text>}
+        <Group mt="md" justify="flex-end" inert={savingDraft}>
           <Button variant="default" color="gray" onClick={() => setConfirmBackOpened(false)}>
             {locale.DeleteList_CancelButton}
           </Button>
@@ -303,8 +325,9 @@ export function PostComposerScreen({
               onBack?.(state);
             }}
           >
-            {locale.Menu_Back}
+            {onSaveDraft ? locale.PostComposer_DraftDiscard : locale.Menu_Back}
           </Button>
+          {onSaveDraft && <Button onClick={handleSaveDraft} disabled={!canSaveDraft}>{locale.PostComposer_SaveDraft}</Button>}
         </Group>
       </Modal>
 
@@ -330,6 +353,8 @@ export function PostComposerScreen({
         canGoNext={canGoNext}
         canSubmit={canSubmit}
         submitting={state.submitting}
+        onSaveDraft={onSaveDraft ? handleSaveDraft : undefined}
+        draftDisabled={!canSaveDraft}
         onBack={handleBack}
         onNext={handleNext}
         onSubmit={handleSubmit}

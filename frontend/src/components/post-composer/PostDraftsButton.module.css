@@ -1,0 +1,3 @@
+.remove:not(:hover):not(:focus-visible) {
+  color: var(--mantine-color-dimmed);
+}

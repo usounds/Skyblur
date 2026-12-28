@@ -13,6 +13,8 @@ type PostComposerActionsProps = {
   canSubmit: boolean;
   submitting: boolean;
   onBack: () => void;
+  onSaveDraft?: () => void;
+  draftDisabled?: boolean;
   onNext: () => void;
   onSubmit: () => void;
 };
@@ -24,6 +26,8 @@ export function PostComposerActions({
   canSubmit,
   submitting,
   onBack,
+  onSaveDraft,
+  draftDisabled,
   onNext,
   onSubmit,
 }: PostComposerActionsProps) {
@@ -32,19 +36,21 @@ export function PostComposerActions({
 
   return (
     <Group
-      justify="space-between"
+      justify="space-between" gap={4} wrap="nowrap"
       className={classes.dock}
     >
       <Button
         type="button"
-        variant="light"
-        color="blue"
+        variant="subtle"
+        color="gray"
         leftSection={<ArrowLeft size={16} />}
         onClick={onBack}
+        disabled={submitting}
         className={classes.backButton}
       >
         {locale.PostComposer_ActionBack}
       </Button>
+      {onSaveDraft && <Button variant="light" className={classes.saveButton} onClick={onSaveDraft} disabled={draftDisabled || submitting}>{locale.PostComposer_SaveDraft}</Button>}
       {isCheckStep ? (
         <Button
           type="button"
@@ -61,7 +67,7 @@ export function PostComposerActions({
           type="button"
           rightSection={<ArrowRight size={16} />}
           onClick={onNext}
-          disabled={!canGoNext}
+          disabled={!canGoNext || submitting}
           className={classes.primaryButton}
         >
           {locale.PostComposer_ActionNext}

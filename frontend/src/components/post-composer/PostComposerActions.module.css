@@ -43,3 +43,34 @@
 [data-mantine-color-scheme="dark"] .dock {
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
 }
+
+.saveButton {
+  margin-left: auto;
+  margin-right: 6px;
+}
+
+@media (max-width: 480px) {
+  .dock {
+    padding: 7px;
+  }
+
+  .dock button {
+    padding-inline: 8px;
+    min-width: 0;
+    height: 40px;
+  }
+
+  .dock .saveButton {
+    margin-inline: auto;
+  }
+
+  .dock button :global(.mantine-Button-section) {
+    margin-inline: 2px;
+  }
+}
+
+@media (max-width: 360px) {
+  .dock button :global(.mantine-Button-section) {
+    display: none;
+  }
+}

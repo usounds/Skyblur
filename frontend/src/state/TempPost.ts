@@ -1,4 +1,5 @@
 import { VISIBILITY_LIST, VISIBILITY_PASSWORD, VISIBILITY_PUBLIC } from '@/types/types';
+import type { PostComposerInitialData } from '@/types/postComposer';
 import type { PostView } from '@/types/types';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -86,6 +87,9 @@ type State = {
   listUri?: string;
   limitConsecutive?: boolean;
   ownerDid?: string;
+  draftId?: string;
+  threadGate?: PostComposerInitialData["threadGate"];
+  postGate?: PostComposerInitialData["postGate"];
 };
 
 type Action = {
@@ -198,6 +202,9 @@ export const useTempPostStore = create(
           listUri: undefined,
           limitConsecutive: false,
           ownerDid: undefined,
+          draftId: undefined,
+          threadGate: undefined,
+          postGate: undefined,
         });
       },
     }),
@@ -213,6 +220,9 @@ export const useTempPostStore = create(
         listUri: state.listUri,
         limitConsecutive: state.limitConsecutive,
         ownerDid: state.ownerDid,
+        draftId: state.draftId,
+        threadGate: state.threadGate,
+        postGate: state.postGate,
       }),
     }
   )

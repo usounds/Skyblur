@@ -2,6 +2,7 @@
 import { AuthenticationTitle } from "@/components/login/Login";
 import PageLoading from "@/components/PageLoading";
 import { PostList } from "@/components/PostList";
+import { PostDraftsButton } from "@/components/post-composer/PostDraftsButton";
 import { PostComposerRouteScaffold } from "@/components/post-composer/PostComposerRouteScaffold";
 import { applyPasswordUnlockToInitialData, buildEditInitialData, loadGateInitialData } from "@/components/post-composer/EditPostLoader";
 import { ScopeReloginNotice } from "@/components/ScopeReloginNotice";
@@ -123,7 +124,7 @@ export function ConsoleContent() {
     // --- ここから早期リターン ---
 
     // 認証確認中のみ待機する。プロフィール取得失敗でコンソール全体は止めない。
-    if (isAuthenticated === null) {
+    if (isAuthenticated === null && !(isSessionChecked && did)) {
         return <PageLoading />;
     }
 
@@ -155,14 +156,15 @@ export function ConsoleContent() {
                 <div className="w-full">
                     <ScopeReloginNotice />
                     <div className="mx-auto max-w-screen-sm flex flex-col">
-                        <div className="my-4 text-center" style={{ animation: 'fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) both' }}>
+                        <div className="my-4 text-center">
                             {locale.Menu_LoginMessage.replace("{2}", (new Date().getHours() < 5 || new Date().getHours() >= 18) ? locale.Greeting_Night : (new Date().getHours() < 11) ? locale.Greeting_Morning : locale.Greeting_Day).replace("{1}", userProf?.displayName || userProf?.handle || did || 'User')}
                         </div>
 
-                        <div className="flex justify-center gap-4 mb-8" style={{ animation: 'fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both' }}>
-                            <Button component={Link} href="/console/posts/new" leftSection={<Pencil size={14} />} variant="filled">
+                        <div className="flex flex-wrap justify-center gap-3 mb-8">
+                            <Button component={Link} href="/console/posts/new" radius="md" h={42} leftSection={<Pencil size={17} />} variant="filled">
                                 {locale.Menu_CreatePost}
                             </Button>
+                            {did && <PostDraftsButton key={did} did={did} />}
                         </div>
 
                         {isSessionChecked && did && (

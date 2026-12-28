@@ -49,14 +49,17 @@ export const useSensitiveDraftStore = create(
     }),
     {
       name: 'zustand.sensitive-post-draft',
+      onRehydrateStorage: () => (state) => {
+        if (state && typeof window !== 'undefined') state.setSensitivePassword('');
+      },
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<SensitiveDraftData> | undefined;
         return {
           ...currentState,
           text: persisted?.text ?? '',
           additional: persisted?.additional ?? '',
-          password: persisted?.password ?? '',
-          encryptKey: persisted?.encryptKey ?? persisted?.password ?? '',
+          password: '',
+          encryptKey: '',
           updatedAt: persisted?.updatedAt,
           ownerDid: persisted?.ownerDid,
         };
@@ -64,8 +67,8 @@ export const useSensitiveDraftStore = create(
       partialize: (state) => ({
         text: state.text,
         additional: state.additional,
-        password: state.password,
-        encryptKey: state.encryptKey,
+        password: '',
+        encryptKey: '',
         updatedAt: state.updatedAt,
         ownerDid: state.ownerDid,
       }),
