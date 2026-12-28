@@ -19,6 +19,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
+      jetstream: ${{ steps.filter.outputs.jetstream }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -40,10 +41,19 @@ jobs:
               - 'scripts/**'
               - 'lexicons/**'
               - '.github/workflows/**'
+            jetstream:
+              - 'jetstream-consumer/**'
+              - '.github/workflows/**'
 
   test:
+    needs: changes
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/preview'
     uses: ./.github/workflows/ci.yml
+    with:
+      frontend: ${{ github.ref_name == 'main' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.frontend == 'true' }}
+      backend: ${{ github.ref_name == 'main' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.backend == 'true' }}
+      jetstream: ${{ github.ref_name == 'main' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.jetstream == 'true' }}
+      full-e2e: ${{ github.ref_name == 'main' }}
 
   backend:
     needs: [changes, test]

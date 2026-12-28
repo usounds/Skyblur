@@ -4,12 +4,26 @@ on:
   pull_request:
     branches: [main, preview]
   workflow_call:
+    inputs:
+      frontend:
+        type: boolean
+        default: true
+      backend:
+        type: boolean
+        default: true
+      jetstream:
+        type: boolean
+        default: true
+      full-e2e:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
   frontend:
+    if: github.event_name == 'pull_request' || inputs.frontend
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -41,10 +55,15 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium
+        if: github.event_name != 'pull_request' && !inputs.full-e2e
       - run: pnpm exec playwright install --with-deps webkit chromium
+        if: github.event_name == 'pull_request' || inputs.full-e2e
       - run: pnpm run test:e2e
+        if: github.event_name == 'pull_request' || inputs.full-e2e
       - run: pnpm run test:e2e:smoke
       - run: pnpm run test:e2e:mobile
+        if: github.event_name == 'pull_request' || inputs.full-e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -56,6 +75,7 @@ jobs:
           retention-days: 7
 
   backend:
+    if: github.event_name == 'pull_request' || inputs.backend
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -80,8 +100,10 @@ jobs:
       - run: pnpm test
       - run: pnpm exec wrangler deploy --env preview --minify --dry-run
       - run: pnpm exec wrangler deploy --env production --minify --dry-run
+        if: github.event_name == 'pull_request' || inputs.full-e2e
 
   jetstream:
+    if: github.event_name == 'pull_request' || inputs.jetstream
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
