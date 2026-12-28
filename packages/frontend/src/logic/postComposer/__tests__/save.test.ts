@@ -701,4 +701,41 @@ describe("postComposerSave", () => {
       }),
     ]);
   });
+
+  it("extracts hashtags accurately with Unicode punctuation trimming and boundary characters", async () => {
+    const state: PostComposerState = {
+      ...baseState,
+      text: "Hello #Bluesky, ＃日本語タグ！ #123 #️⃣ #after\u200Cjoin #after\u20e2keycap",
+      textForRecord: "Hello #Bluesky, ＃日本語タグ！ #123 #️⃣ #after\u200Cjoin #after\u20e2keycap",
+      textForBluesky: "Hello #Bluesky, ＃日本語タグ！ #123 #️⃣ #after\u200Cjoin #after\u20e2keycap",
+      blurredText: "Hello #Bluesky, ＃日本語タグ！ #123 #️⃣ #after\u200Cjoin #after\u20e2keycap",
+      additional: "",
+    };
+    const plan = buildPostComposerSavePlan(state);
+    if ("error" in plan) throw new Error("unexpected plan error");
+
+    const agent = {
+      post: vi.fn().mockResolvedValue({ ok: true, data: { uri: "at://did:plc:example/app.bsky.feed.post/3test-rkey", cid: "bafy-p" } }),
+    };
+
+    const result = await postComposerSave({
+      state,
+      plan,
+      did: "did:plc:example",
+      agent,
+      apiProxyAgent: {},
+      locale: { CreatePost_Lang: "ja" },
+    });
+
+    expect(result.status).toBe("success");
+    const bskyWrite = agent.post.mock.calls[0][1].input.writes[0].value as {
+      facets?: Array<{ features: Array<{ $type: string; tag?: string }> }>;
+    };
+    const tags = (bskyWrite.facets ?? [])
+      .flatMap((f) => f.features)
+      .filter((feat) => feat.$type === "app.bsky.richtext.facet#tag")
+      .map((feat) => feat.tag);
+
+    expect(tags).toEqual(["Bluesky", "日本語タグ", "after", "after"]);
+  });
 });

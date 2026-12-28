@@ -1,3 +1,4 @@
+import { replaceBracketedSegments } from '@skyblur/shared/runtime';
 import DOMPurify from 'dompurify';
 
 // HTMLエスケープ用の関数
@@ -61,20 +62,17 @@ const PostTextWithBold = ({ postText, isValidateBrackets, isMask }: { postText: 
   }
 
   // HTMLエスケープ後にカスタム処理を適用
-  processedText = escapeHTML(processedText)
-    .replace(/\[(.*?)\]/gs, (match, p1) => {
-      if (isMask) {
-        const maskLength = Math.min(p1.length, 35); 
-        return `${'○'.repeat(maskLength)}`;
-      } else {
-        return `<strong>${p1}</strong>`;
-      }
-    })
-    .replace(
-      /https?:\/\/[-_.!~*'a-zA-Z0-9;\/?:\@&=+\$,%#\u3000-\u30FE\u4E00-\u9FA0\uFF01-\uFFE3]+/g,
-      (url) =>
-        `<a href="${url}" target="_blank" class="text-blue-700">${url}</a>`
-    );
+  processedText = replaceBracketedSegments(escapeHTML(processedText), (p1) => {
+    if (isMask) {
+      const maskLength = Math.min(p1.length, 35);
+      return `${'○'.repeat(maskLength)}`;
+    }
+    return `<strong>${p1}</strong>`;
+  }).replace(
+    /https?:\/\/[-_.!~*'a-zA-Z0-9;\/?:\@&=+\$,%#\u3000-\u30FE\u4E00-\u9FA0\uFF01-\uFFE3]+/g,
+    (url) =>
+      `<a href="${url}" target="_blank" class="text-blue-700">${url}</a>`
+  );
 
   // dangerouslySetInnerHTMLを使ってレンダリング
   return (

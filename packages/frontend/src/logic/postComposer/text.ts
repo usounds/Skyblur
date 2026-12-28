@@ -1,3 +1,5 @@
+import { replaceBracketedSegments } from '@skyblur/shared/runtime';
+
 export type BracketValidationError =
   | 'full-width-bracket'
   | 'duplicate-or-unclosed-bracket'
@@ -80,7 +82,7 @@ export function buildRecordText(text: string, simpleMode: boolean): string {
 }
 
 export function buildBlurredText(recordText: string, omitChar: string, limitConsecutive = false): string {
-  return recordText.replace(/\[(.*?)\]/gs, (_, match: string) => {
+  return replaceBracketedSegments(recordText, (match) => {
     let replaced = match.replace(/./g, omitChar);
     if (limitConsecutive && replaced.length > 5) {
       replaced = omitChar.repeat(5);

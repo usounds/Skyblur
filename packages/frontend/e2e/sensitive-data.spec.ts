@@ -251,3 +251,56 @@ test("saving a draft keeps composer controls visually stable until navigation", 
   await expect(page).toHaveURL(/\/console$/);
   expect(await page.evaluate(() => sessionStorage.getItem("composer-disabled"))).toBeNull();
 });
+
+test("composer textarea auto-resizes up to 400px with native scrolling and wraps selected brackets", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await useLoggedInOAuthMock(page, context, baseURL);
+  await page.goto("/console/posts/new");
+
+  const editor = page.locator("textarea:visible").first();
+  await expect(editor).toBeVisible();
+  await expect(page.locator('[class*="scrollThumb"], [class*="scrollTrack"]')).toHaveCount(0);
+
+  await editor.fill("hello world");
+  await expect(page.getByText("11/300", { exact: true })).toBeVisible();
+  await editor.evaluate((element: HTMLTextAreaElement) => {
+    element.focus();
+    element.setSelectionRange(6, 11);
+  });
+  await page.getByRole("button", { name: "Enclose the selected text with []", exact: true }).click();
+  await expect(editor).toHaveValue("hello [world]");
+
+  await editor.fill("line 1\nline 2\nline 3");
+  const compactMetrics = await editor.evaluate((element: HTMLTextAreaElement) => {
+    const style = window.getComputedStyle(element);
+    return {
+      height: parseFloat(style.height),
+      overflowY: style.overflowY,
+    };
+  });
+  expect(compactMetrics.height).toBeLessThan(400);
+  expect(compactMetrics.overflowY).toBe("hidden");
+
+  const longLines = Array.from({ length: 40 }, (_, index) => `L${index}`).join("\n");
+  await editor.fill(longLines);
+  await expect(editor).toHaveValue(longLines);
+
+  const overflowMetrics = await editor.evaluate((element: HTMLTextAreaElement) => {
+    const style = window.getComputedStyle(element);
+    element.scrollTop = 120;
+    return {
+      height: parseFloat(style.height),
+      overflowY: style.overflowY,
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+      scrollTop: element.scrollTop,
+    };
+  });
+  expect(overflowMetrics.height).toBe(400);
+  expect(overflowMetrics.overflowY).toBe("auto");
+  expect(overflowMetrics.scrollHeight).toBeGreaterThan(overflowMetrics.clientHeight);
+  expect(overflowMetrics.scrollTop).toBeGreaterThan(0);
+});

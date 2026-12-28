@@ -4,10 +4,8 @@ import { useLocale } from "@/state/Locale";
 import { useViewerStore } from "@/state/Viewer";
 import { useEffect, useState } from "react";
 //import { BiCommentCheck, BiHeart, BiRepost } from "react-icons/bi";
-import { MessageSquareText } from 'lucide-react';
-import { Loader } from "@mantine/core";
-import { Repeat2 } from 'lucide-react';
-import { Heart } from 'lucide-react';
+import { Box, Loader, Text, UnstyledButton } from "@mantine/core";
+import { Repeat2, Heart, MessageSquareText } from 'lucide-react';
 
 interface Props {
   atUriPost: string;
@@ -78,37 +76,43 @@ const Reaction: React.FC<Props> = ({ atUriPost, atUriBlur }) => {
     void fetchData();
   }, [atUriPost, atUriBlur]);
 
-  return (
-    <div data-testid="post-reactions" className="flex items-center gap-2 text-sm text-gray-500" onClick={() => setIsHideReactions(!isHideReactions)}>
+  const reactionItems = [
+    { key: "intent", count: intent, icon: <MessageSquareText size={18} /> },
+    {
+      key: "reposts",
+      count: repostCount !== null && quoteCount !== null ? repostCount + quoteCount : null,
+      icon: <Repeat2 size={20} />,
+    },
+    { key: "likes", count: likeCount, icon: <Heart size={20} /> },
+  ];
 
+  return (
+    <UnstyledButton
+      type="button"
+      data-testid="post-reactions"
+      display="flex"
+      fz="sm"
+      c="dimmed"
+      style={{ alignItems: "center", gap: 8 }}
+      onClick={() => setIsHideReactions(!isHideReactions)}
+    >
       {isLoading ? (
         <Loader type="dots" size="sm" />
       ) : isHideReactions ? (
         locale.Post_ViewReactions
       ) : (
         <>
-          {intent !== null && intent > 0 && (
-            <div className="flex items-center gap-0.5">
-              <MessageSquareText size={18} />
-              <span>{intent}</span>
-            </div>
-          )}
-          {repostCount !== null && quoteCount !== null && repostCount + quoteCount > 0 && (
-            <div className="flex items-center gap-0.5">
-              <Repeat2 size={20} />
-              <span>{repostCount + quoteCount}</span>
-            </div>
-          )}
-          {likeCount !== null && likeCount > 0 && (
-            <div className="flex items-center gap-0.5">
-              <Heart size={20} />
-              <span>{likeCount}</span>
-            </div>
-          )}
+          {reactionItems.map(({ key, count, icon }) => (
+            count !== null && count > 0 ? (
+              <Box key={key} component="span" display="flex" style={{ alignItems: "center", gap: 2 }}>
+                {icon}
+                <Text component="span" inherit>{count}</Text>
+              </Box>
+            ) : null
+          ))}
         </>
       )}
-
-    </div>
+    </UnstyledButton>
   );
 };
 

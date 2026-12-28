@@ -9,6 +9,43 @@ export function trimTrailingSlashes(value: string): string {
   return end === value.length ? value : value.slice(0, end);
 }
 
+const SINGLE_UNICODE_PUNCTUATION_REGEX = /^\p{P}$/u;
+
+/**
+ * Strips trailing Unicode punctuation without polynomial regex backtracking.
+ */
+export function trimTrailingPunctuation(value: string): string {
+  const chars = Array.from(value);
+  let end = chars.length;
+  while (end > 0 && SINGLE_UNICODE_PUNCTUATION_REGEX.test(chars[end - 1])) {
+    end -= 1;
+  }
+  return end === chars.length ? value : chars.slice(0, end).join('');
+}
+
+/**
+ * Replaces non-nested bracketed `[inner]` segments in linear time without regex backtracking.
+ */
+export function replaceBracketedSegments(
+  input: string,
+  replacer: (inner: string) => string,
+): string {
+  let result = '';
+  let cursor = 0;
+
+  while (cursor < input.length) {
+    const open = input.indexOf('[', cursor);
+    if (open === -1) break;
+    const close = input.indexOf(']', open + 1);
+    if (close === -1) break;
+
+    result += input.slice(cursor, open) + replacer(input.slice(open + 1, close));
+    cursor = close + 1;
+  }
+
+  return cursor === 0 ? input : result + input.slice(cursor);
+}
+
 /**
  * Generates unbiased millisecond jitter in [minMs, minMs + floor(spanMs)) using rejection sampling.
  */
