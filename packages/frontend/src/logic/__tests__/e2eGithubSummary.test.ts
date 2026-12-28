@@ -190,6 +190,27 @@ describe("e2e-github-summary", () => {
     expect(written).toContain("| **Total** | **✅ Passed** | **208** | **0** | **0** | **0** | **208** | **3m 7.9s** |");
   });
 
+  it("sorts additional custom suite JSON files alphabetically", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyblur-e2e-custom-order-"));
+    tempDirs.push(dir);
+    const summaryDir = path.join(dir, ".e2e-summary");
+    fs.mkdirSync(summaryDir);
+    const stepSummaryPath = path.join(dir, "step-summary.md");
+
+    fs.writeFileSync(
+      path.join(summaryDir, "z-extra.json"),
+      JSON.stringify({ stats: { expected: 1, unexpected: 0, flaky: 0, skipped: 0, duration: 100 }, suites: [], errors: [] }),
+    );
+    fs.writeFileSync(
+      path.join(summaryDir, "a-extra.json"),
+      JSON.stringify({ stats: { expected: 2, unexpected: 0, flaky: 0, skipped: 0, duration: 200 }, suites: [], errors: [] }),
+    );
+
+    writeGitHubE2ESummary({ summaryDir, stepSummaryPath });
+    const written = fs.readFileSync(stepSummaryPath, "utf8");
+    expect(written.indexOf("a-extra")).toBeLessThan(written.indexOf("z-extra"));
+  });
+
   it("escapes backslashes and pipes in Markdown cells and skips unreadable JSON", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyblur-e2e-escape-"));
     tempDirs.push(dir);

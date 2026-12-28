@@ -283,7 +283,7 @@ export function writeGitHubE2ESummary({
       ...SUITE_ORDER.map((name) => `${name}.json`).filter((name) => entries.includes(name)),
       ...entries
         .filter((name) => name !== "screen-coverage.json" && !SUITE_ORDER.map((s) => `${s}.json`).includes(name))
-        .sort(),
+        .sort((a, b) => a.localeCompare(b)),
     ];
 
     for (const fileName of ordered) {
