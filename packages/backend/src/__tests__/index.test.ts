@@ -294,7 +294,7 @@ describe('backend worker index', () => {
         getTokenInfo: vi.fn().mockResolvedValue({ aud: 'https://pds.example', scope: 'atproto' }),
       });
 
-    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((cb: TimerHandler) => {
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((cb: Parameters<typeof setTimeout>[0]) => {
       if (typeof cb === 'function') cb();
       return 0 as unknown as ReturnType<typeof setTimeout>;
     }) as typeof setTimeout);

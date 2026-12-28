@@ -42,6 +42,7 @@ afterEach(() => {
 function makePost(overrides: Partial<PostListItem> = {}): PostListItem {
   return {
     blur: {
+      $type: 'uk.skyblur.post',
       text: 'hello [world]',
       uri: 'at://did:plc:alice/app.bsky.feed.post/r1',
       createdAt: '2026-01-01T00:00:00Z',
@@ -50,6 +51,8 @@ function makePost(overrides: Partial<PostListItem> = {}): PostListItem {
     blurATUri: 'at://did:plc:alice/uk.skyblur.post/r1',
     blurURL: 'https://skyblur.uk/post/did:plc:alice/r1',
     postURL: 'https://bsky.app/profile/did:plc:alice/post/r1',
+    modal: false,
+    isDetailDisplay: false,
     isDecrypt: false,
     ...overrides,
   };
@@ -65,6 +68,7 @@ describe('DropdownMenu', () => {
     const post = makePost({
       blurATUri: 'invalid-uri',
       blur: {
+        $type: 'uk.skyblur.post',
         text: 'secret [text]',
         uri: 'at://did:plc:alice/app.bsky.feed.post/r1',
         createdAt: '2026-01-01T00:00:00Z',
@@ -121,6 +125,7 @@ describe('DropdownMenu', () => {
     const post = makePost({
       isDecrypt: true,
       blur: {
+        $type: 'uk.skyblur.post',
         text: 'pw [post]',
         uri: 'at://did:plc:alice/app.bsky.feed.post/r2',
         createdAt: '2026-01-01T00:00:00Z',
