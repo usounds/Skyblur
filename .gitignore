@@ -55,10 +55,7 @@ create_app.json
 .serena/
 
 # spec-workflow local workflow state
-.spec-workflow/approvals/
-.spec-workflow/archive/
-.spec-workflow/specs/*/Implementation Logs/
+.spec-workflow/*
 
 # Antigravity CLI
 .antigravitycli/
-

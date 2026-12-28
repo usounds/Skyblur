@@ -1,0 +1,36 @@
+name: Test Skyblur jetstream
+
+on:
+  push:
+    branches: [main, preview]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.filter.outputs.jetstream }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          base: ${{ github.ref_name }}
+          filters: |
+            jetstream:
+              - 'jetstream-consumer/**'
+              - '.github/workflows/**'
+
+  test:
+    needs: changes
+    if: github.ref_name == 'main' || needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      frontend: false
+      backend: false
+      jetstream: true

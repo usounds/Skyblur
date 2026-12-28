@@ -44,6 +44,10 @@ jobs:
           node-version-file: frontend/.node-version
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Test deployment tracking
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        run: python3 .github/scripts/test-deployment-state.py
       - run: pnpm install --frozen-lockfile
       - run: pnpm run verify:shared
       - run: pnpm run verify:locales
