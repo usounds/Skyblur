@@ -1,0 +1,17 @@
+{
+  "name": "skyblur-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=11.5.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter skyblur --filter skyblurapi dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "gen-lex": "pnpm -r gen-lex",
+    "update": "pnpm -r --workspace-concurrency=1 run update"
+  }
+}

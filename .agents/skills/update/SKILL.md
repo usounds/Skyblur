@@ -19,9 +19,9 @@ description: frontend および backend ディレクトリにおけるパッケ�
    - すべてコミットされている場合のみ次へ進む。
 
 ### 2. バックエンドのパッケージ更新（自動実行）
-`backend/` ディレクトリに移動して実行します。
+`packages/backend/` ディレクトリに移動して実行します。
 
-1. **ディレクトリ移動**: `cd backend`
+1. **ディレクトリ移動**: `cd packages/backend`
 2. **アップデート実行**: 
    - `pnpm run update` (定義済みの更新スクリプト)
    - `pnpm update` (マイナー/パッチ更新)
@@ -38,9 +38,9 @@ description: frontend および backend ディレクトリにおけるパッケ�
    - 失敗した場合は中断。
 
 ### 3. フロントエンドのパッケージ更新（自動実行）
-`frontend/` ディレクトリに移動して実行します。
+`packages/frontend/` ディレクトリに移動して実行します。
 
-1. **ディレクトリ移動**: `cd frontend`
+1. **ディレクトリ移動**: `cd packages/frontend`
 2. **アップデート実行**: 
    - `pnpm run update` (ncuを利用したメジャー更新を含むスクリプト)
    - `pnpm update`

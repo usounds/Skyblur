@@ -4,8 +4,8 @@
 
 Skyblur は AT Protocol / Bluesky と連携する Web アプリケーション兼 API サービスである。
 
-- `frontend/`: Next.js によるユーザー向け Web アプリ、OAuth クライアント、XRPC プロキシ、投稿作成・閲覧 UI。
-- `backend/`: Cloudflare Workers / Hono による Skyblur API、OAuth 関連エンドポイント、制限付き投稿保存、AT Protocol service proxy 対応。
+- `packages/frontend/`: Next.js によるユーザー向け Web アプリ、OAuth クライアント、XRPC プロキシ、投稿作成・閲覧 UI。
+- `packages/backend/`: Cloudflare Workers / Hono による Skyblur API、OAuth 関連エンドポイント、制限付き投稿保存、AT Protocol service proxy 対応。
 - `lexicon/`: Skyblur 独自 XRPC と record schema の Lexicon JSON。
 
 ## Core Technologies

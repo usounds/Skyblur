@@ -17,28 +17,34 @@ Skyblur/
 │   └── uk/skyblur/
 │       ├── post/                     # uk.skyblur.post record/procedure
 │       └── preference/               # uk.skyblur.preference record
-├── frontend/                         # Next.js Web アプリ
-│   ├── src/
-│   │   ├── app/                      # App Router routes/pages/server routes
-│   │   ├── components/               # 再利用 UI と主要画面部品
-│   │   ├── lexicon/                  # frontend 生成済み Lexicon 型
-│   │   ├── locales/                  # 日本語/英語 UI 文言と規約 markdown
-│   │   ├── logic/                    # OAuth、ID 解決、日時、画像などのアプリロジック
-│   │   ├── state/                    # zustand store
-│   │   └── types/                    # 共有型、定数、正規表現
-│   ├── e2e/                          # Playwright E2E
-│   ├── scripts/                      # E2E coverage などの補助 script
-│   └── public/                       # 静的 asset
-└── backend/                          # Cloudflare Workers API
-    ├── src/
-    │   ├── api/                      # XRPC/API handler と Durable Object
-    │   ├── lexicon/                  # backend 生成済み Lexicon 型
-    │   ├── logic/                    # OAuth、認証、暗号、DID 解決
-    │   ├── scheduled/                # cron/backup
-    │   ├── scripts/                  # 開発・検証用 script
-    │   ├── utils/                    # test/development utility
-    │   └── index.ts                  # Hono app、routes、middleware、Env
-    └── test/                         # Worker mock などのテスト支援
+├── package.json                      # pnpm Workspace の共通コマンド
+├── pnpm-workspace.yaml
+├── pnpm-lock.yaml                     # 共通ロックファイル
+└── packages/
+    ├── frontend/                     # Next.js Web アプリ
+    │   ├── src/
+    │   │   ├── app/                      # App Router routes/pages/server routes
+    │   │   ├── components/               # 再利用 UI と主要画面部品
+    │   │   ├── lexicon/                  # frontend 生成済み Lexicon 型
+    │   │   ├── locales/                  # 日本語/英語 UI 文言と規約 markdown
+    │   │   ├── logic/                    # OAuth、ID 解決、日時、画像などのアプリロジック
+    │   │   ├── state/                    # zustand store
+    │   │   └── types/                    # 共有型、定数、正規表現
+    │   ├── e2e/                          # Playwright E2E
+    │   ├── scripts/                      # E2E coverage などの補助 script
+    │   └── public/                       # 静的 asset
+    ├── backend/                          # Cloudflare Workers API
+    │   ├── src/
+    │   │   ├── api/                      # XRPC/API handler と Durable Object
+    │   │   ├── lexicon/                  # backend 生成済み Lexicon 型
+    │   │   ├── logic/                    # OAuth、認証、暗号、DID 解決
+    │   │   ├── scheduled/                # cron/backup
+    │   │   ├── scripts/                  # 開発・検証用 script
+    │   │   ├── utils/                    # test/development utility
+    │   │   └── index.ts                  # Hono app、routes、middleware、Env
+    │   └── test/                         # Worker mock などのテスト支援
+    ├── shared/                       # @skyblur/shared 共通 TypeScript
+    └── jetstream-consumer/           # Go Worker (Fly.io)
 ```
 
 ## Naming Conventions
@@ -71,7 +77,7 @@ Skyblur/
 
 ### Module/Package Organization
 
-- frontend/backend ともに TypeScript path alias `@/` を使う。
+- frontend/backend ともに TypeScript path alias `@/` を使う。共通コードは `@skyblur/shared` から import する。
 - `lexicon/` の JSON を更新した場合は、frontend/backend の `src/lexicon/` 生成物を同期する。
 - UI から backend storage や Durable Object へ直接依存しない。UI は XRPC/API client を経由する。
 - backend handler は Hono `Context` と Lexicon validation を境界にし、認証・認可・保存処理を明確に分ける。
@@ -138,37 +144,37 @@ XRPC proxy route では、session restore、proxy choice、public fallback、dia
 
 ### Frontend UI Boundary
 
-- `frontend/src/components/`: UI とユーザー操作。
-- `frontend/src/state/`: login session、XRPC agent、temporary post state。
-- `frontend/src/logic/`: OAuth、identity、日時、画像など UI から再利用される処理。
-- `frontend/src/app/api/`: frontend app 内の server-side helper route。
-- `frontend/src/app/xrpc/[method]/route.ts`: browser/client からの XRPC proxy。
+- `packages/frontend/src/components/`: UI とユーザー操作。
+- `packages/frontend/src/state/`: login session、XRPC agent、temporary post state。
+- `packages/frontend/src/logic/`: OAuth、identity、日時、画像など UI から再利用される処理。
+- `packages/frontend/src/app/api/`: frontend app 内の server-side helper route。
+- `packages/frontend/src/app/xrpc/[method]/route.ts`: browser/client からの XRPC proxy。
 
 UI component は backend Durable Object や secret へ直接触れない。投稿・取得・削除は agent/XRPC route を経由する。
 
 ### Backend Boundary
 
-- `backend/src/index.ts`: Hono app、middleware、routing、Env、Durable Object export。
-- `backend/src/api/`: XRPC method handler。Lexicon validation と request/response の境界。
-- `backend/src/logic/`: 認証、OAuth、暗号、DID 解決など handler から使うロジック。
-- `backend/src/scheduled/`: production cron/backup。
+- `packages/backend/src/index.ts`: Hono app、middleware、routing、Env、Durable Object export。
+- `packages/backend/src/api/`: XRPC method handler。Lexicon validation と request/response の境界。
+- `packages/backend/src/logic/`: 認証、OAuth、暗号、DID 解決など handler から使うロジック。
+- `packages/backend/src/scheduled/`: production cron/backup。
 
 backend handler は `Context` を受け取り、認証・検証・認可・保存を順番に行う。外部 API の結果を信用しすぎず、失敗時は安全側に倒す。
 
 ### Lexicon Boundary
 
 - `lexicon/`: source of truth。
-- `frontend/src/lexicon/`: generated frontend types/schema。
-- `backend/src/lexicon/`: generated backend types/schema。
+- `packages/frontend/src/lexicon/`: generated frontend types/schema。
+- `packages/backend/src/lexicon/`: generated backend types/schema。
 
 Lexicon を変更した PR/作業では、JSON と生成物の差分をセットで扱う。
 
 ### Test Boundary
 
-- frontend unit/integration: `frontend/src/**/__test__/`。
-- frontend E2E: `frontend/e2e/`。
-- backend API/logic tests: `backend/src/**/__tests__/`。
-- backend Worker mocks: `backend/test/mocks/`。
+- frontend unit/integration: `packages/frontend/src/**/__test__/`。
+- frontend E2E: `packages/frontend/e2e/`。
+- backend API/logic tests: `packages/backend/src/**/__tests__/`。
+- backend Worker mocks: `packages/backend/test/mocks/`。
 
 認可や公開範囲の変更は backend handler tests と frontend UI/E2E の両方で確認する。
 
@@ -183,7 +189,7 @@ Lexicon を変更した PR/作業では、JSON と生成物の差分をセット
 ## Dashboard/Monitoring Structure
 
 - `.spec-workflow/`: 開発時の spec/steering/tasks/implementation logs。
-- `frontend/e2e/` と `frontend/scripts/e2e-*`: UI/E2E coverage の確認。
+- `packages/frontend/e2e/` と `packages/frontend/scripts/e2e-*`: UI/E2E coverage の確認。
 - backend Worker observability: wrangler config の preview/production env で有効。
 - XRPC diagnostics: frontend proxy route は必要に応じて stage/elapsed/proxy header を返す。
 

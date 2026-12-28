@@ -1,0 +1,327 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Discovery",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity",
+        "lambda:ListFunctions",
+        "lambda:ListEventSourceMappings",
+        "cloudfront:List*",
+        "iam:ListRoles",
+        "iam:ListPolicies",
+        "dynamodb:ListTables",
+        "sqs:ListQueues",
+        "logs:DescribeLogGroups",
+        "s3:ListAllMyBuckets",
+        "acm:ListCertificates",
+        "ec2:DescribeAvailabilityZones",
+        "tag:GetResources",
+        "logs:ListLogGroups",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "cloudfront:GetOriginRequestPolicy",
+        "cloudfront:GetOriginRequestPolicyConfig"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "Bootstrap",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
+      "Resource": "arn:aws:ssm:ap-northeast-1:036820509199:parameter/sst/bootstrap"
+    },
+    {
+      "Sid": "StagePassphrase",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:PutParameter",
+        "ssm:ListTagsForResource",
+        "ssm:AddTagsToResource"
+      ],
+      "Resource": "arn:aws:ssm:ap-northeast-1:036820509199:parameter/sst/passphrase/frontend/production"
+    },
+    {
+      "Sid": "StateBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:GetBucketVersioning",
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::sst-state-duovusbacotw"
+    },
+    {
+      "Sid": "StateList",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucketVersions"
+      ],
+      "Resource": "arn:aws:s3:::sst-state-duovusbacotw",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "app/frontend/production.json",
+            "secret/frontend/production.json",
+            "eventlog/frontend/production/*",
+            "snapshot/frontend/production/*",
+            "update/frontend/production/*",
+            "lock/frontend/production*",
+            "app/frontend/production*",
+            "secret/frontend/production*",
+            "eventlog/frontend/production*",
+            "snapshot/frontend/production*",
+            "update/frontend/production*",
+            "lock/frontend/production*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "StageState",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject*",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::sst-state-duovusbacotw/app/frontend/production.json",
+        "arn:aws:s3:::sst-state-duovusbacotw/secret/frontend/production.json",
+        "arn:aws:s3:::sst-state-duovusbacotw/eventlog/frontend/production/*",
+        "arn:aws:s3:::sst-state-duovusbacotw/snapshot/frontend/production/*",
+        "arn:aws:s3:::sst-state-duovusbacotw/update/frontend/production/*",
+        "arn:aws:s3:::sst-state-duovusbacotw/lock/frontend/production*"
+      ]
+    },
+    {
+      "Sid": "FallbackSecretRead",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::sst-state-duovusbacotw/secret/frontend/_fallback.json"
+    },
+    {
+      "Sid": "FallbackPassphraseRead",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:ap-northeast-1:036820509199:parameter/sst/passphrase/frontend/_fallback"
+    },
+    {
+      "Sid": "SharedAssetBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:GetBucketVersioning",
+        "s3:ListBucket",
+        "s3:ListBucketMultipartUploads"
+      ],
+      "Resource": "arn:aws:s3:::sst-asset-duovusbacotw"
+    },
+    {
+      "Sid": "SkyblurBuildAssets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject*",
+        "s3:PutObject",
+        "s3:PutObjectTagging",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:aws:s3:::sst-asset-duovusbacotw/assets/Skyblur*"
+    },
+    {
+      "Sid": "SkyblurBuildAssetCleanup",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": [
+        "arn:aws:s3:::sst-asset-duovusbacotw/assets/SkyblurRevalidationSeeder-code-*.zip",
+        "arn:aws:s3:::sst-asset-duovusbacotw/assets/SkyblurRevalidationEventsSubscriberZrsosfFunction-code-*.zip",
+        "arn:aws:s3:::sst-asset-duovusbacotw/assets/SkyblurImageOptimizer-code-*.zip",
+        "arn:aws:s3:::sst-asset-duovusbacotw/assets/SkyblurServerApnortheast1-code-*.zip"
+      ]
+    },
+    {
+      "Sid": "WebsiteBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucket*",
+        "s3:ListBucket*",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:GetObject*",
+        "s3:PutObject*",
+        "s3:DeleteObject*",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetAnalyticsConfiguration",
+        "s3:GetInventoryConfiguration",
+        "s3:GetMetricsConfiguration",
+        "s3:GetStorageLensConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:s3:::frontend-production-skyblurassetsbucket-voaffocn",
+        "arn:aws:s3:::frontend-production-skyblurassetsbucket-voaffocn/*"
+      ]
+    },
+    {
+      "Sid": "Lambda",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:Get*",
+        "lambda:List*",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:PublishVersion",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:InvokeFunction",
+        "lambda:AddPermission",
+        "lambda:RemovePermission",
+        "lambda:UpdateFunctionUrlConfig"
+      ],
+      "Resource": [
+        "arn:aws:lambda:ap-northeast-1:036820509199:function:frontend-production-*",
+        "arn:aws:lambda:ap-northeast-1:036820509199:function:SkyblurRevalidationEventsSubscriberZrsosfFunctionFuncti-fzamvzzo"
+      ]
+    },
+    {
+      "Sid": "RevalidationEventSource",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetEventSourceMapping",
+        "lambda:UpdateEventSourceMapping",
+        "lambda:ListTags",
+        "lambda:TagResource",
+        "lambda:UntagResource"
+      ],
+      "Resource": "arn:aws:lambda:ap-northeast-1:036820509199:event-source-mapping:6b74aab4-ae1b-4681-b600-bdbc1329d407"
+    },
+    {
+      "Sid": "Database",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:Describe*",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:UpdateTable",
+        "dynamodb:UpdateTimeToLive",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-northeast-1:036820509199:table/frontend-production-*"
+    },
+    {
+      "Sid": "Queue",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:GetQueue*",
+        "sqs:ListQueueTags",
+        "sqs:SetQueueAttributes",
+        "sqs:TagQueue",
+        "sqs:UntagQueue"
+      ],
+      "Resource": "arn:aws:sqs:ap-northeast-1:036820509199:frontend-production-*"
+    },
+    {
+      "Sid": "Logs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:Describe*",
+        "logs:ListTags*",
+        "logs:CreateLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:DeleteRetentionPolicy",
+        "logs:TagResource",
+        "logs:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:ap-northeast-1:036820509199:log-group:/aws/lambda/frontend-production-*",
+        "arn:aws:logs:ap-northeast-1:036820509199:log-group:/aws/lambda/SkyblurRevalidationEventsSubscriberZrsosfFunctionFuncti-roknhhaa",
+        "arn:aws:logs:ap-northeast-1:036820509199:log-group:/aws/lambda/SkyblurRevalidationEventsSubscriberZrsosfFunctionFuncti-roknhhaa:*"
+      ]
+    },
+    {
+      "Sid": "RoleRead",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRoleTags"
+      ],
+      "Resource": [
+        "arn:aws:iam::036820509199:role/frontend-production-*",
+        "arn:aws:iam::036820509199:role/p-SkyblurRevalidationEventsSubscriberZrsosfFunctionRole-umbtdtbr"
+      ]
+    },
+    {
+      "Sid": "PassRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::036820509199:role/frontend-production-*",
+        "arn:aws:iam::036820509199:role/p-SkyblurRevalidationEventsSubscriberZrsosfFunctionRole-umbtdtbr"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "Distribution",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetDistribution*",
+        "cloudfront:UpdateDistribution",
+        "cloudfront:CreateInvalidation",
+        "cloudfront:GetInvalidation",
+        "cloudfront:ListInvalidations",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource"
+      ],
+      "Resource": "arn:aws:cloudfront::036820509199:distribution/E3GAG7X53PYO51"
+    },
+    {
+      "Sid": "CachePolicy",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetCachePolicy*",
+        "cloudfront:UpdateCachePolicy"
+      ],
+      "Resource": "arn:aws:cloudfront::036820509199:cache-policy/8083c004-b1d2-4caa-b522-700594fe923a"
+    },
+    {
+      "Sid": "CloudFrontFunction",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetFunction",
+        "cloudfront:DescribeFunction",
+        "cloudfront:UpdateFunction",
+        "cloudfront:PublishFunction",
+        "cloudfront:TestFunction"
+      ],
+      "Resource": "arn:aws:cloudfront::036820509199:function/frontend-production-*"
+    },
+    {
+      "Sid": "Certificate",
+      "Effect": "Allow",
+      "Action": [
+        "acm:DescribeCertificate",
+        "acm:GetCertificate",
+        "acm:ListTagsForCertificate"
+      ],
+      "Resource": "arn:aws:acm:us-east-1:036820509199:certificate/76313a88-46d8-48b7-8def-f37776378dc1"
+    }
+  ]
+}

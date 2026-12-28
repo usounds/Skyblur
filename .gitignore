@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,8 +12,8 @@
 
 # testing
 /coverage
-/frontend/test-results/
-/frontend/playwright-report/
+/packages/frontend/test-results/
+/packages/frontend/playwright-report/
 .playwright-mcp/
 
 # next.js
@@ -55,10 +55,7 @@ create_app.json
 .serena/
 
 # spec-workflow local workflow state
-.spec-workflow/approvals/
-.spec-workflow/archive/
-.spec-workflow/specs/*/Implementation Logs/
+.spec-workflow/*
 
 # Antigravity CLI
 .antigravitycli/
-
