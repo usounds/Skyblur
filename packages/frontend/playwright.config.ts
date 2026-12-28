@@ -33,6 +33,22 @@ export default defineConfig({
   expect: {
     timeout: 20_000,
   },
+  reporter: process.env.CI
+    ? [
+        ["list"],
+        ["github"],
+        ["json", { outputFile: process.env.PLAYWRIGHT_JSON_OUTPUT_FILE || ".e2e-summary/results.json" }],
+        ["html", { open: "never", outputFolder: process.env.PLAYWRIGHT_HTML_OUTPUT_DIR || "playwright-report" }],
+      ]
+    : process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
+      ? [
+          ["list"],
+          ["json", { outputFile: process.env.PLAYWRIGHT_JSON_OUTPUT_FILE }],
+          ...(process.env.PLAYWRIGHT_HTML_OUTPUT_DIR
+            ? [["html", { open: "never", outputFolder: process.env.PLAYWRIGHT_HTML_OUTPUT_DIR }] as const]
+            : []),
+        ]
+      : [["list"]],
   use: {
     baseURL: e2eBaseURL,
     trace: "on-first-retry",

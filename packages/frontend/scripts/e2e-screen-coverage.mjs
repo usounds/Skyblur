@@ -88,6 +88,26 @@ const covered = screenScenarios.filter((scenario) =>
 const percent = (covered.length / screenScenarios.length) * 100;
 const uncovered = screenScenarios.filter((scenario) => !covered.includes(scenario));
 
+if (process.env.E2E_SCREEN_COVERAGE_JSON) {
+  const outputPath = path.resolve(repoRoot, process.env.E2E_SCREEN_COVERAGE_JSON);
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  fs.writeFileSync(
+    outputPath,
+    JSON.stringify(
+      {
+        percent,
+        threshold,
+        coveredCount: covered.length,
+        totalCount: screenScenarios.length,
+        covered: covered.map((scenario) => scenario.id),
+        uncovered: uncovered.map((scenario) => scenario.id),
+      },
+      null,
+      2,
+    ),
+  );
+}
+
 console.log(
   `E2E screen coverage: ${percent.toFixed(2)}% (${covered.length}/${screenScenarios.length})`,
 );

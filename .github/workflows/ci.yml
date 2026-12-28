@@ -68,18 +68,39 @@ jobs:
         if: github.event_name != 'pull_request' && !inputs.full-e2e
       - run: pnpm exec playwright install --with-deps webkit chromium
         if: github.event_name == 'pull_request' || inputs.full-e2e
-      - run: pnpm run test:e2e
+      - name: Run E2E tests (WebKit)
         if: github.event_name == 'pull_request' || inputs.full-e2e
-      - run: pnpm run test:e2e:smoke
-      - run: pnpm run test:e2e:mobile
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: .e2e-summary/e2e-webkit.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/webkit
+          E2E_SCREEN_COVERAGE_JSON: .e2e-summary/screen-coverage.json
+        run: pnpm run test:e2e
+      - name: Run E2E smoke tests (Chromium)
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: .e2e-summary/e2e-smoke.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/smoke
+        run: pnpm run test:e2e:smoke
+      - name: Run E2E mobile tests
         if: github.event_name == 'pull_request' || inputs.full-e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: .e2e-summary/e2e-mobile.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/mobile
+        run: pnpm run test:e2e:mobile
+      - name: Publish E2E summary
+        if: ${{ !cancelled() }} && hashFiles('packages/frontend/.e2e-summary/*.json') != ''
+        run: node scripts/e2e-github-summary.mjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }} && hashFiles('packages/frontend/playwright-report/**') != ''
+        with:
+          name: frontend-playwright-report
+          path: packages/frontend/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: frontend-test-results
-          path: |
-            packages/frontend/test-results/
-            packages/frontend/playwright-report/
+          path: packages/frontend/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
