@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
+    "allowUnreachableCode": false,
     "skipLibCheck": true,
     "lib": [
       "ESNext"
