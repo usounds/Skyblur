@@ -874,7 +874,6 @@ export const CreatePostForm: React.FC<CreatePostProps> = ({
                             variant="default"
                             color="gray"
                             onClick={() => {
-                                setSimpleMode(simpleMode);
                                 closeChangeMode();
                             }}
                         >

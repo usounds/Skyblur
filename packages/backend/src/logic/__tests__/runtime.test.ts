@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { randomJitterMs, trimTrailingSlashes } from '@skyblur/shared/runtime';
+import { randomJitterMs, toRejectionError, trimTrailingSlashes } from '@skyblur/shared/runtime';
 
 describe('@skyblur/shared/runtime', () => {
   afterEach(() => {
@@ -29,5 +29,13 @@ describe('@skyblur/shared/runtime', () => {
       .mockImplementationOnce((arr) => { (arr as Uint32Array)[0] = 7; return arr; });
     expect(randomJitterMs(200, 600)).toBe(207);
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('normalizes arbitrary rejection reasons into Error instances', () => {
+    const original = new Error('boom');
+    expect(toRejectionError(original, 'fallback')).toBe(original);
+    expect(toRejectionError('string reason', 'fallback').message).toBe('string reason');
+    expect(toRejectionError({ message: 'object reason' }, 'fallback').message).toBe('object reason');
+    expect(toRejectionError(null, 'fallback').message).toBe('fallback');
   });
 });

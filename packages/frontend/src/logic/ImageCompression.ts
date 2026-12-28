@@ -1,4 +1,6 @@
 
+import { toRejectionError } from "@skyblur/shared/runtime";
+
 export const compressImage = async (file: File, maxSizeInfo: number = 900 * 1024): Promise<File> => {
     if (file.size <= maxSizeInfo) {
         return file;
@@ -56,7 +58,7 @@ export const compressImage = async (file: File, maxSizeInfo: number = 900 * 1024
 
         img.onerror = (err) => {
             URL.revokeObjectURL(url);
-            reject(err);
+            reject(toRejectionError(err, 'Failed to load image for compression.'));
         };
 
         img.src = url;
