@@ -13,6 +13,7 @@ import { PostMirrorDO } from "@/api/PostMirrorDO"
 import { JetstreamIngestDO } from "@/api/JetstreamIngestDO"
 import { Hono, type Context } from 'hono'
 import { cors } from 'hono/cors'
+import { randomJitterMs } from '@skyblur/shared/runtime'
 import { getCookie, setCookie } from 'hono/cookie'
 import { DurableObject } from "cloudflare:workers";
 import { Client } from "@atcute/client";
@@ -264,7 +265,7 @@ async function withSession(
       console.warn(`[OAuth] TokenRefreshError for ${did}, retrying...`);
 
       // 競合状態を避けるためにランダムな待機時間を設ける (500ms - 1500ms)
-      await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
+      await new Promise(resolve => setTimeout(resolve, randomJitterMs(500, 1000)));
 
       const session = await restoreSession(oauth, did);
       return await callback(session);

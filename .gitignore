@@ -12,6 +12,7 @@ node_modules/
 
 # testing
 /coverage
+/packages/shared/coverage/
 /packages/frontend/test-results/
 /packages/frontend/playwright-report/
 /packages/frontend/.e2e-summary/

@@ -7,7 +7,8 @@
     "lint": "oxlint logic --deny-warnings"
   },
   "exports": {
-    "./boundedBody": "./logic/boundedBody.ts"
+    "./boundedBody": "./logic/boundedBody.ts",
+    "./runtime": "./logic/runtime.ts"
   },
   "devDependencies": {
     "oxlint": "^1.99.0"

@@ -1,0 +1,33 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { randomJitterMs, trimTrailingSlashes } from '@skyblur/shared/runtime';
+
+describe('@skyblur/shared/runtime', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('trims trailing slashes without altering interior slashes', () => {
+    expect(trimTrailingSlashes('https://pds.example///')).toBe('https://pds.example');
+    expect(trimTrailingSlashes('https://pds.example')).toBe('https://pds.example');
+    expect(trimTrailingSlashes('///')).toBe('');
+    expect(trimTrailingSlashes('')).toBe('');
+  });
+
+  it('generates unbiased millisecond jitter within [minMs, minMs + spanMs)', () => {
+    expect(randomJitterMs(250, 0)).toBe(250);
+    expect(() => randomJitterMs(0, 0x1_0000_0000)).toThrow(RangeError);
+    for (let i = 0; i < 20; i += 1) {
+      const value = randomJitterMs(200, 600);
+      expect(value).toBeGreaterThanOrEqual(200);
+      expect(value).toBeLessThan(800);
+    }
+  });
+
+  it('rejects values >= limit to avoid modulo bias', () => {
+    const spy = vi.spyOn(crypto, 'getRandomValues')
+      .mockImplementationOnce((arr) => { (arr as Uint32Array)[0] = 0xffff_ffff; return arr; })
+      .mockImplementationOnce((arr) => { (arr as Uint32Array)[0] = 7; return arr; });
+    expect(randomJitterMs(200, 600)).toBe(207);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+});

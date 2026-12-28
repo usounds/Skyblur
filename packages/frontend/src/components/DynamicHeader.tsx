@@ -71,7 +71,7 @@ const DynamicHeader = () => {
         });
       }
     };
-    syncSession();
+    void syncSession();
   }, [checkSessionMessage, checkSessionTitle, checkSessionTimeoutMessage, checkSessionTimeoutTitle, pathname]);
 
 
@@ -95,7 +95,7 @@ const DynamicHeader = () => {
   useEffect(() => {
     // ログイン済みだがプロフィールがない場合のみ保険で取得
     if (did && isSessionChecked && !userProf) {
-      useXrpcAgentStore.getState().fetchUserProf();
+      void useXrpcAgentStore.getState().fetchUserProf();
     }
   }, [did, isSessionChecked, userProf]);
 

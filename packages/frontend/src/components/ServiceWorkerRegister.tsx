@@ -10,9 +10,9 @@ export default function ServiceWorkerRegister() {
         /* istanbul ignore next -- Playwright exposes serviceWorker; the false branch is browser capability fallback. */
         if ("serviceWorker" in navigator) {
             // 既存のService Workerを解除してから再登録（キャッシュクリアのため）
-            navigator.serviceWorker.getRegistrations().then((registrations) => {
+            void navigator.serviceWorker.getRegistrations().then((registrations) => {
                 for (const registration of registrations) {
-                    registration.unregister();
+                    void registration.unregister();
                 }
             }).then(() => {
                 navigator.serviceWorker

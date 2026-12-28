@@ -8,6 +8,7 @@ import {
     DohJsonHandleResolver,
 } from '@atcute/identity-resolver';
 import { OAuthClient, type OAuthSession, type ClientAssertionPrivateJwk } from '@atcute/oauth-node-client';
+import { randomJitterMs } from '@skyblur/shared/runtime';
 import type { Env, OAuthStoreDO } from '../index';
 
 const oauthClients = new Map<string, OAuthClient>();
@@ -401,7 +402,7 @@ export async function getOAuthClient(env: Env, apiOrigin: string) {
                 if (res.status === 423) {
                     // ロック中の場合は少し待って再試行
                     // ランダムなバックオフ (200ms - 800ms)
-                    const wait = 200 + Math.floor(Math.random() * 600);
+                    const wait = randomJitterMs(200, 600);
                     await new Promise(resolve => setTimeout(resolve, wait));
                     continue;
                 }

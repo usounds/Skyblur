@@ -130,7 +130,7 @@ const AccountPostList: React.FC<PostListProps> = ({
             setIsLast(false);
 
             // 引数で初期読み込みであることを伝える
-            getPosts("", true);
+            void getPosts("", true);
         }
         return () => {
             isMounted.current = false;
@@ -145,7 +145,7 @@ const AccountPostList: React.FC<PostListProps> = ({
         const observer = new IntersectionObserver(
             (entries) => {
                 if (entries[0].isIntersecting && !isLoading && !isLast) {
-                    getPosts(cursor);
+                    void getPosts(cursor);
                 }
             },
             { threshold: 1.0 }

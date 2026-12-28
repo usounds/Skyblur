@@ -161,7 +161,7 @@ function Settings() {
       }
     };
 
-    fetchData();
+    void fetchData();
 
     return () => {
       isAborted = true;

@@ -10,6 +10,7 @@ import { checkListMembership, isValidListUri } from './listVisibility'
 import { getAuthenticatedDid } from '@/logic/AuthUtils'
 import type { Env } from '@/index'
 import { readResponseText } from '@skyblur/shared/boundedBody'
+import { trimTrailingSlashes } from '@skyblur/shared/runtime'
 import { pdsReadCache } from './pdsReadCache'
 
 function normalizeServiceEndpoint(endpoint: unknown): string | null {
@@ -37,7 +38,7 @@ type RecordResult = {
 class MirrorDeletedError extends Error {}
 
 async function getRecordFromEndpoint(endpoint: string, repo: string, rkey: string): Promise<RecordResult> {
-    const url = new URL(`${endpoint.replace(/\/+$/, '')}/xrpc/com.atproto.repo.getRecord`);
+    const url = new URL(`${trimTrailingSlashes(endpoint)}/xrpc/com.atproto.repo.getRecord`);
     url.searchParams.append('repo', repo);
     url.searchParams.append('collection', 'uk.skyblur.post');
     url.searchParams.append('rkey', rkey);

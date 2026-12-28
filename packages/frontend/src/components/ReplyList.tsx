@@ -152,7 +152,7 @@ export const ReplyList: React.FC<ReplyListProps> = ({
 
     useEffect(() => {
         if (agent) {
-            getPosts()
+            void getPosts()
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [agent]);

@@ -70,7 +70,7 @@ export const ProfilePage = () => {
                 }
             };
 
-            fetchRecord();
+            void fetchRecord();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [did]); // did または rkey が変更された場合に再実行

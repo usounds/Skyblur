@@ -164,6 +164,7 @@ describe('OAuth cookie migration through route handlers', () => {
     const { issueBrowserSession } = await import('../browser-session');
     state.raw = await issueBrowserSession(did);
     state.restoreError = new Error('transient oauth failure');
+    vi.stubEnv('SKYBLUR_API_ORIGIN', 'https://api.skyblur.example///');
 
     try {
       const { POST: xrpc } = await import('@/app/xrpc/[method]/route');
@@ -178,6 +179,9 @@ describe('OAuth cookie migration through route handlers', () => {
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ text: 'public post', visibility: 'public' });
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
+        'https://api.skyblur.example/xrpc/uk.skyblur.post.getPost',
+      );
       expect(warnSpy).toHaveBeenCalledWith('[xrpc] Falling back to public Skyblur fetch:', expect.objectContaining({
         method: 'uk.skyblur.post.getPost',
       }));
