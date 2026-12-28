@@ -10,10 +10,20 @@ export function trimTrailingSlashes(value: string): string {
 }
 
 /**
- * Generates non-negative millisecond jitter using Web Crypto CSPRNG.
+ * Generates unbiased millisecond jitter in [minMs, minMs + floor(spanMs)) using rejection sampling.
  */
 export function randomJitterMs(minMs: number, spanMs: number): number {
-  if (spanMs <= 0) return minMs;
-  const randomUnit = crypto.getRandomValues(new Uint32Array(1))[0] / 0x1_0000_0000;
-  return minMs + Math.floor(randomUnit * spanMs);
+  const span = Math.floor(spanMs);
+  if (!Number.isFinite(span) || span <= 0) return minMs;
+  const maxUint32 = 0x1_0000_0000;
+  if (span >= maxUint32) {
+    throw new RangeError('spanMs must be less than 2^32');
+  }
+  const limit = maxUint32 - (maxUint32 % span);
+  const buffer = new Uint32Array(1);
+  let value: number;
+  do {
+    value = crypto.getRandomValues(buffer)[0];
+  } while (value >= limit);
+  return minMs + (value % span);
 }
