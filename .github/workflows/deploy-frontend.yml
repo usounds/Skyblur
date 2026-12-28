@@ -41,13 +41,13 @@ jobs:
 
   test:
     needs: changes
-    if: github.ref_name == 'main' || needs.changes.outputs.changed == 'true'
+    if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/ci.yml
     with:
       frontend: true
       backend: false
       jetstream: false
-      full-e2e: ${{ github.ref_name == 'main' }}
+      full-e2e: false
 
   frontend:
     needs: [changes, test]

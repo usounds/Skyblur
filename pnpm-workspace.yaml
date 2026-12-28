@@ -7,7 +7,6 @@ allowBuilds:
   unrs-resolver: true
   "@cloudflare/workerd-darwin-arm64": true
   workerd: true
-  aws-sdk: true
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - "@atpassport/client@0.2.0-b1 || 0.2.0-b2 || 0.2.0-b4 || 0.2.1 ||
@@ -63,13 +62,12 @@ overrides:
   eslint-plugin-react@7.37.5>eslint: ^10.17.0
   # Use the same nonce instance for Mantine and react-style-singleton.
   get-nonce: 1.0.1
-  "@modelcontextprotocol/sdk": ^1.26.0
   fast-xml-parser: ^5.7.1
   flatted: ^3.4.2
   zod: ^4.3.6
   minimatch: ^11.0.2
   glob: ^14.0.3
-  postcss: 8.5.26
+  postcss: ^8.5.35
   nanoid: 3.3.18
   "@atcute/time-ms": 1.2.3
   "@atcute/util-text": 1.1.1
@@ -83,6 +81,5 @@ overrides:
   js-yaml: ^4.3.2
   undici: 7.30.1
   sharp: 0.35.5
-  # Keep the backend's Hono 5 and its own Vite version independent.
+  # Keep the backend's Hono 5 independent of the Hono 4 security override.
   hono@<5: ^4.12.23
-  vite@8.4.6: 8.3.7

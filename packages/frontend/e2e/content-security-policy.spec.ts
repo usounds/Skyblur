@@ -59,6 +59,9 @@ test('legitimate scripts hydrate and interactive UI works under CSP', async ({ p
     .map((style) => style.nonce));
   expect(styleNonces.length).toBeGreaterThan(0);
   expect(styleNonces.filter((value) => value !== nonce)).toEqual([]);
+  if (!isMobile) {
+    await expect(dialog.getByRole('combobox')).toBeFocused();
+  }
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 

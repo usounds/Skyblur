@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { MantineProvider } from "@mantine/core";
+import { MantineProvider, Modal } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthenticationTitle } from "../login/Login";
@@ -293,6 +294,39 @@ describe("AuthenticationTitle with FedCM support", () => {
     resolveFetch!({
       ok: true,
       json: async () => ({ url: "https://auth.bsky.social/oauth/authorize?test=1" }),
+    });
+  });
+
+  it("closes a host Modal on Escape even after desktop auto-focus runs with empty suggestions", async () => {
+    const user = userEvent.setup();
+
+    function ModalHost() {
+      const [opened, setOpened] = useState(true);
+      return (
+        <MantineProvider>
+          <Notifications />
+          <Modal opened={opened} onClose={() => setOpened(false)} title="Login">
+            <AuthenticationTitle isModal={true} />
+          </Modal>
+        </MantineProvider>
+      );
+    }
+
+    render(<ModalHost />);
+
+    const dialog = screen.getByRole("dialog", { name: "Login" });
+    const handleInput = screen.getByRole("combobox");
+
+    await waitFor(() => {
+      expect(handleInput).toHaveFocus();
+    }, { timeout: 1000 });
+
+    expect(handleInput).not.toHaveAttribute("data-mantine-stop-propagation", "true");
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
     });
   });
 });
