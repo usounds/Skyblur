@@ -1,10 +1,9 @@
-import fs from 'fs';
 import { Container } from '@mantine/core';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { serializeJsonLd } from '@/logic/serializeJsonLd';
 import TermsContent from './TermsContent';
-import { resolveTermsFilePath } from './termsFile';
+import { readTermsMarkdown } from './termsFile';
 import type { Locales } from '@/state/Locale';
 
 function getTermsCopy(lang: Locales) {
@@ -56,11 +55,13 @@ export function generateTermsMetadata(lang: Locales, options: TermsMetadataOptio
 
 export async function renderTermsPage(lang: Locales) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
-  const filePath = resolveTermsFilePath(lang);
+  if (lang !== 'ja' && lang !== 'en') {
+    throw new Error('Invalid file path');
+  }
 
   let content = '';
   try {
-    content = fs.readFileSync(filePath, 'utf-8');
+    content = readTermsMarkdown(lang);
   } catch (e) {
     console.error('Failed to read terms file', e);
     content = '# Error\n\nFailed to load Terms of Service.';
