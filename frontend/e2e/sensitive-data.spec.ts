@@ -212,9 +212,10 @@ test("saved drafts are scoped to the account and can be deleted together", async
   const dialog = page.getByRole("dialog");
   const bulk = dialog.getByRole("button", { name: "Bulk delete", exact: true });
   await bulk.waitFor();
-  await dialog.evaluate(async el => {
-    await Promise.all(el.getAnimations().map(animation => animation.finished));
-  });
+  // Mantine's fade-down transition starts 30px above the final position.
+  // WebKit can report no animations before the first transition frame.
+  await expect(dialog).toHaveCSS("opacity", "1");
+  await expect(dialog).toHaveCSS("transform", /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
   const row = dialog.getByRole("button", { name: /^Private draft A/ });
   const bounds = await dialog.boundingBox();
   const rowBounds = await row.boundingBox();
