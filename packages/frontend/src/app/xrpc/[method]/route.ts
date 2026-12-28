@@ -1,5 +1,6 @@
 import { Client } from "@atcute/client";
 import type { AtprotoAudience } from "@atcute/lexicons/syntax";
+import { trimTrailingSlashes } from "@skyblur/shared/runtime";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -107,7 +108,7 @@ function getE2ePipelineDelayMs(request: Request) {
 
 function getSkyblurApiOrigin(request: Request) {
   if (process.env.SKYBLUR_API_ORIGIN) {
-    return process.env.SKYBLUR_API_ORIGIN.replace(/\/+$/, "");
+    return trimTrailingSlashes(process.env.SKYBLUR_API_ORIGIN);
   }
 
   const host = new URL(getRequestOrigin(request)).host;

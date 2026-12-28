@@ -4,7 +4,14 @@ describe("Dynamo OAuth store", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
-    vi.spyOn(Math, "random").mockReturnValue(0);
+    const originalGetRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto);
+    vi.spyOn(globalThis.crypto, "getRandomValues").mockImplementation((array) => {
+      if (array instanceof Uint32Array) {
+        array.fill(0);
+        return array;
+      }
+      return originalGetRandomValues(array);
+    });
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("USE_AWS_REAL_DB", "false");
     vi.stubEnv("OAUTH_STORE_TABLE_NAME", "");

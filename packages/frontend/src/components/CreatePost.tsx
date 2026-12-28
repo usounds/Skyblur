@@ -850,7 +850,7 @@ export const CreatePostForm: React.FC<CreatePostProps> = ({
                         <Button
                             variant="filled"
                             onClick={async () => {
-                                handleTempApply()
+                                await handleTempApply()
                                 closeRestorePostData();
                             }}
                             loaderProps={{ type: 'dots' }}

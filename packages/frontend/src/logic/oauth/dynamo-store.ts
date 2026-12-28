@@ -7,6 +7,7 @@ import {
   ScanCommand,
 } from "@aws-sdk/client-dynamodb";
 import type { Store } from "@atcute/oauth-node-client";
+import { randomJitterMs } from "@skyblur/shared/runtime";
 import { Resource } from "sst";
 
 import { LOCK_TTL_SECONDS, OAUTH_METADATA_TTL_SECONDS, SESSION_TTL_SECONDS, STATE_TTL_SECONDS } from "./constants";
@@ -539,7 +540,7 @@ export async function requestOAuthLock<T>(name: string, fn: () => Promise<T>): P
       }
 
       const waitMs = Math.min(
-        250 + Math.floor(Math.random() * 500),
+        randomJitterMs(250, 500),
         Math.max(0, deadline - Date.now()),
       );
       if (waitMs > 0) {

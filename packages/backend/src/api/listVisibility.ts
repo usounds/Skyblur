@@ -1,3 +1,4 @@
+import { trimTrailingSlashes } from '@skyblur/shared/runtime';
 import { fetchServiceEndpoint } from '@/logic/JWTTokenHandler';
 
 export type ListAuthorizationResult = {
@@ -42,7 +43,7 @@ async function getRecord(repo: string, collection: string, rkey: string) {
     const endpoint = normalizeServiceEndpoint(await fetchServiceEndpoint(repo));
     if (!endpoint) throw new Error(`Cannot detect did[${repo}]'s pds.`);
 
-    const url = new URL(`${endpoint.replace(/\/+$/, '')}/xrpc/com.atproto.repo.getRecord`);
+    const url = new URL(`${trimTrailingSlashes(endpoint)}/xrpc/com.atproto.repo.getRecord`);
     url.searchParams.set('repo', repo);
     url.searchParams.set('collection', collection);
     url.searchParams.set('rkey', rkey);

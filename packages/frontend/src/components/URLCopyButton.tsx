@@ -13,7 +13,7 @@ interface URLCopyButtonProps {
 const URLCopyButton: React.FC<URLCopyButtonProps> = ({ url }) => {
     const { localeData: locale } = useLocale();
     const handleCopy = () => {
-        navigator.clipboard
+        void navigator.clipboard
             .writeText(url)
     };
 

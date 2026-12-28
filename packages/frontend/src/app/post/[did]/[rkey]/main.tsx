@@ -284,7 +284,7 @@ export const PostPage = () => {
         };
 
         if (did) {
-            fetchProfile();
+            void fetchProfile();
         }
     }, [apiAgent, did]);
 
@@ -314,7 +314,7 @@ export const PostPage = () => {
         if (authenticatedRefetchKeyRef.current === refetchKey) return;
         authenticatedRefetchKeyRef.current = refetchKey;
 
-        getPostData(undefined, true);
+        void getPostData(undefined, true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [did, rkey, isSessionChecked, loginDid, isRestrictedFetchDone, initialFetchCompletedKey, visibility, postText, isDecrypt, encryptKey, encryptCid]);
 

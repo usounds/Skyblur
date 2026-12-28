@@ -117,7 +117,7 @@ export function ConsoleContent() {
 
     useEffect(() => {
         if (isAuthenticated === true && did && !userProf) {
-            fetchUserProf();
+            void fetchUserProf();
         }
     }, [isAuthenticated, did, userProf, fetchUserProf]);
 

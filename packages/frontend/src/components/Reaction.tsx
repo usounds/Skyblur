@@ -75,7 +75,7 @@ const Reaction: React.FC<Props> = ({ atUriPost, atUriBlur }) => {
       setIsLoading(false);
     };
 
-    fetchData();
+    void fetchData();
   }, [atUriPost, atUriBlur]);
 
   return (

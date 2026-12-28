@@ -14,7 +14,7 @@ function readJson(relativePath) {
 
 function readMapping() {
   const source = fs.readFileSync(path.join(localeRoot, "flatMapping.ts"), "utf8");
-  const entries = [...source.matchAll(/^\s+"([^"]+)":\s+(\[[^\n]+\]),$/gm)];
+  const entries = [...source.matchAll(/^[ \t]+"([^"\r\n]+)":[ \t]+(\[[^\r\n]+\]),$/gm)];
   if (entries.length === 0) {
     throw new Error("No localeFlatMapping entries found.");
   }
@@ -57,8 +57,10 @@ function collectLeafPaths(value, prefix = []) {
   return Object.entries(value).flatMap(([key, child]) => collectLeafPaths(child, [...prefix, key]));
 }
 
+const compareStrings = (a, b) => a.localeCompare(b);
+
 function placeholders(value) {
-  return [...value.matchAll(/\{\d+\}/g)].map(([placeholder]) => placeholder).sort();
+  return [...value.matchAll(/\{\d+\}/g)].map(([placeholder]) => placeholder).sort(compareStrings);
 }
 
 const mapping = readMapping();
@@ -76,8 +78,8 @@ for (const locale of locales) {
   const flattened = flatten(messages, mapping);
   flattenedByLocale[locale] = flattened;
 
-  const baselineKeys = Object.keys(baseline).sort();
-  const flattenedKeys = Object.keys(flattened).sort();
+  const baselineKeys = Object.keys(baseline).sort(compareStrings);
+  const flattenedKeys = Object.keys(flattened).sort(compareStrings);
   if (JSON.stringify(flattenedKeys) !== JSON.stringify(baselineKeys)) {
     throw new Error(`${locale} flattened keys do not match baseline keys.`);
   }
@@ -88,8 +90,8 @@ for (const locale of locales) {
     }
   }
 
-  const leafPaths = collectLeafPaths(messages).sort();
-  const sortedMappedPaths = mappedPaths.toSorted();
+  const leafPaths = collectLeafPaths(messages).sort(compareStrings);
+  const sortedMappedPaths = mappedPaths.toSorted(compareStrings);
   if (JSON.stringify(leafPaths) !== JSON.stringify(sortedMappedPaths)) {
     throw new Error(`${locale} JSON leaves are not exactly covered by localeFlatMapping.`);
   }
