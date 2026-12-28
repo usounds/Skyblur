@@ -11,7 +11,8 @@ import type {
   SaveResult,
   SameStorageEditableField,
 } from "@/types/postComposer";
-import { MENTION_REGEX, SKYBLUR_POST_COLLECTION, TAG_REGEX, TRAILING_PUNCTUATION_REGEX, type ThreadGateValue, type VisibilityValue } from "@/types/types";
+import { MENTION_REGEX, SKYBLUR_POST_COLLECTION, TAG_REGEX, type ThreadGateValue, type VisibilityValue } from "@/types/types";
+import { trimTrailingPunctuation } from "@skyblur/shared/runtime";
 import type { ActorIdentifier, ResourceUri } from "@atcute/lexicons/syntax";
 import * as TID from "@atcute/tid";
 import { franc } from "franc";
@@ -60,7 +61,7 @@ async function buildFacets(text: string) {
     let candidateTag = tagMatch[2];
     if (!candidateTag) continue;
 
-    candidateTag = candidateTag.trim().replace(TRAILING_PUNCTUATION_REGEX, "");
+    candidateTag = trimTrailingPunctuation(candidateTag.trim());
     if (candidateTag.length === 0 || candidateTag.length > 64) continue;
 
     const startPos = tagMatch.index + prefix.length;

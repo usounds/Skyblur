@@ -9,6 +9,20 @@ export function trimTrailingSlashes(value: string): string {
   return end === value.length ? value : value.slice(0, end);
 }
 
+const SINGLE_UNICODE_PUNCTUATION_REGEX = /^\p{P}$/u;
+
+/**
+ * Strips trailing Unicode punctuation without polynomial regex backtracking.
+ */
+export function trimTrailingPunctuation(value: string): string {
+  const chars = Array.from(value);
+  let end = chars.length;
+  while (end > 0 && SINGLE_UNICODE_PUNCTUATION_REGEX.test(chars[end - 1])) {
+    end -= 1;
+  }
+  return end === chars.length ? value : chars.slice(0, end).join('');
+}
+
 /**
  * Generates unbiased millisecond jitter in [minMs, minMs + floor(spanMs)) using rejection sampling.
  */
