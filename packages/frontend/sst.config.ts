@@ -26,15 +26,17 @@ export default $config({
     });
 
     const dataEncryptionKey = new sst.Secret("DATA_ENCRYPTION_KEY");
+    const oauthPrivateKey = new sst.Secret("OAUTH_PRIVATE_KEY_JWK");
 
     new sst.aws.Nextjs("Skyblur", {
       // SST's default OpenNext 3.9.14 predates Next.js 16.5 image optimization.
       openNextVersion: "4.3.1",
-      link: [oauthStore, dataEncryptionKey],
+      link: [oauthStore, dataEncryptionKey, oauthPrivateKey],
       environment: {
         NEXT_PUBLIC_BASE_URL: baseUrl,
         OAUTH_STORE_TABLE_NAME: oauthStore.name,
         DATA_ENCRYPTION_KEY: dataEncryptionKey.value,
+        OAUTH_PRIVATE_KEY_JWK: oauthPrivateKey.value,
       },
       domain: stage === "production"
         ? {
