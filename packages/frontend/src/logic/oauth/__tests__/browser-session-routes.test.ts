@@ -1,8 +1,14 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ raw: undefined as string | undefined, oauthState: 'test-state' as string | undefined, grant: true }));
+const state = vi.hoisted(() => ({
+  raw: undefined as string | undefined,
+  oauthState: 'test-state' as string | undefined,
+  grant: true,
+  restoreError: null as Error | null,
+}));
 const did = 'did:plc:route-migration';
+const routeTestSecret = randomBytes(32).toString('hex');
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => {
@@ -18,6 +24,7 @@ vi.mock('../client', () => ({
     revoke: async () => { state.grant = false; },
   }),
   restoreSession: async () => {
+    if (state.restoreError) throw state.restoreError;
     if (!state.grant) throw new Error('session was deleted');
     return { did: 'did:plc:route-migration' };
   },
@@ -39,18 +46,18 @@ vi.mock('@atcute/client', () => ({
 describe('OAuth cookie migration through route handlers', () => {
   beforeEach(() => {
     vi.resetModules();
-    state.raw = undefined; state.grant = true;
+    state.raw = undefined; state.grant = true; state.restoreError = null;
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('USE_AWS_REAL_DB', 'false');
     vi.stubEnv('OAUTH_STORE_TABLE_NAME', '');
     vi.stubEnv('DATA_ENCRYPTION_KEY', '');
-    vi.stubEnv('SESSION_SECRET', 'route-test-secret');
+    vi.stubEnv('SESSION_SECRET', routeTestSecret);
     (globalThis as unknown as { skyblurOAuthMemoryStore?: Map<string, unknown> }).skyblurOAuthMemoryStore?.clear();
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
   it('replaces a legacy cookie during session restoration without another OAuth authorization', async () => {
-    state.raw = `${did}.${createHmac('sha256', 'route-test-secret').update(did).digest('base64url')}`;
+    state.raw = `${did}.${createHmac('sha256', routeTestSecret).update(did).digest('base64url')}`;
     const { GET } = await import('@/app/api/oauth/session/route');
     const response = await GET(new Request('https://skyblur.uk/api/oauth/session'));
     expect(await response.json()).toMatchObject({ authenticated: true, did });
@@ -83,7 +90,7 @@ describe('OAuth cookie migration through route handlers', () => {
   });
 
   it('full logout prevents legacy-cookie revival after the next callback', async () => {
-    const legacy = `${did}.${createHmac('sha256', 'route-test-secret').update(did).digest('base64url')}`;
+    const legacy = `${did}.${createHmac('sha256', routeTestSecret).update(did).digest('base64url')}`;
     state.raw = legacy;
     const { POST } = await import('@/app/api/oauth/logout/route');
     await POST(new Request('https://skyblur.uk/api/oauth/logout', { method: 'POST' }));
@@ -147,5 +154,35 @@ describe('OAuth cookie migration through route handlers', () => {
     });
     const softLogoutRes = await softLogout(crossOriginSoftLogout);
     expect(softLogoutRes.status).toBe(403);
+  });
+
+  it('falls back to public Skyblur fetch when optional-session restoration throws unexpectedly', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ text: 'public post', visibility: 'public' }),
+    );
+    const { issueBrowserSession } = await import('../browser-session');
+    state.raw = await issueBrowserSession(did);
+    state.restoreError = new Error('transient oauth failure');
+
+    try {
+      const { POST: xrpc } = await import('@/app/xrpc/[method]/route');
+      const response = await xrpc(
+        new Request('https://skyblur.uk/xrpc/uk.skyblur.post.getPost', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ uri: 'at://did:plc:repo/uk.skyblur.post/123' }),
+        }),
+        { params: Promise.resolve({ method: 'uk.skyblur.post.getPost' }) },
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ text: 'public post', visibility: 'public' });
+      expect(warnSpy).toHaveBeenCalledWith('[xrpc] Falling back to public Skyblur fetch:', expect.objectContaining({
+        method: 'uk.skyblur.post.getPost',
+      }));
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

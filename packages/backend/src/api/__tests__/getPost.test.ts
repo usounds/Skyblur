@@ -673,4 +673,21 @@ describe('getPost API', () => {
             expect(JSON.stringify(c.json.mock.calls)).not.toContain('stale mirror secret');
         },
     );
+
+    it('falls back to PDS when mirror DO read throws an unexpected error', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockMirrorFetch.mockRejectedValueOnce(new Error('mirror read timeout'));
+        mockFetch.mockResolvedValue(Response.json({
+            value: { text: 'pds public body', visibility: 'public', createdAt: '2024-01-01' },
+        }));
+
+        const c = createCtx({ uri: 'at://did:repo/uk.skyblur.post/123' }, null);
+        await handle(c);
+
+        expect(c.json).toHaveBeenCalledWith(expect.objectContaining({ text: 'pds public body' }));
+        expect(warnSpy).toHaveBeenCalledWith('[getPost] Mirror Read Error:', expect.objectContaining({
+            repo: 'did:repo',
+            rkey: '123',
+        }));
+    });
 });

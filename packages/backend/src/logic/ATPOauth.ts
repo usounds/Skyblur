@@ -108,7 +108,7 @@ class DurableObjectStore {
             try {
                 payload = await this.encryptData(replaced);
             } catch (e) {
-                console.error(`Failed to encrypt data for ${key}`, e);
+                console.error('Failed to encrypt data:', { key, error: e });
                 throw e;
             }
         }
@@ -288,7 +288,12 @@ export const retryFetch: typeof fetch = async (input, init) => {
             const errMsg = String(e?.message || e);
             const errName = String(e?.name || '');
             if (!errMsg.includes('internal error') && !errMsg.includes('AbortError') && errName !== 'AbortError') {
-                console.warn(`[ATPOauth] Fetch failed for ${url}, retrying (${i + 1}/${actualMaxRetries})...`, e);
+                console.warn('[ATPOauth] Fetch failed, retrying:', {
+                    url,
+                    attempt: i + 1,
+                    maxRetries: actualMaxRetries,
+                    error: e,
+                });
             }
         }
 
@@ -440,7 +445,7 @@ export async function restoreSession(oauth: OAuthClient, did: string): Promise<O
         const session = await oauth.restore(did as any);
         return session;
     } catch (error: any) {
-        console.error(`[OAuth] Failed to restore session for DID: ${did}`, error);
+        console.error('[OAuth] Failed to restore session:', { did, error });
         if (error instanceof Error) {
             console.error(error.stack);
         }

@@ -64,7 +64,7 @@ async function backupNamespace(
                     console.error(`Failed to dump object ${obj.id} in ${target.className}: status ${dumpRes.status}`);
                 }
             } catch (err) {
-                console.error(`Failed to backup object ${obj.id} in ${target.className}:`, err);
+                console.error('Failed to backup object:', { id: obj.id, className: target.className, error: err });
             }
         }
 

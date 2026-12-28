@@ -21,13 +21,21 @@ function readMapping() {
   return Object.fromEntries(entries.map(([, flatKey, jsonPath]) => [flatKey, JSON.parse(jsonPath)]));
 }
 
+const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function readPath(messages, jsonPath, flatKey) {
   let current = messages;
   for (const segment of jsonPath) {
-    if (!current || typeof current !== "object" || Array.isArray(current) || !(segment in current)) {
+    if (
+      BLOCKED_KEYS.has(segment) ||
+      !current ||
+      typeof current !== "object" ||
+      Array.isArray(current) ||
+      !Object.hasOwn(current, segment)
+    ) {
       throw new Error(`Missing JSON path for ${flatKey}: ${jsonPath.join(".")}`);
     }
-    current = current[segment];
+    current = Object.getOwnPropertyDescriptor(current, segment)?.value;
   }
   if (typeof current !== "string") {
     throw new Error(`JSON path for ${flatKey} does not resolve to a string: ${jsonPath.join(".")}`);

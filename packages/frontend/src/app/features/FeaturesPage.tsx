@@ -376,11 +376,9 @@ export async function renderFeaturesPage(lang: Locales) {
 
   return (
     <>
-      <script
-        nonce={nonce}
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-      />
+      <script nonce={nonce} type="application/ld+json">
+        {serializeJsonLd(jsonLd)}
+      </script>
       <Container size="lg" className={classes.wrapper}>
         <section className={classes.hero}>
           <div>

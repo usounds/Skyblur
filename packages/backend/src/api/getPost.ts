@@ -165,7 +165,7 @@ export const handle = async (c: Context) => {
             recordResult = await getMirrorRecord(c, repo, rkey);
         } catch (error) {
             if (error instanceof MirrorDeletedError) throw error;
-            console.warn(`[getPost] Mirror Read Error repo=${repo} rkey=${rkey}`, error);
+            console.warn('[getPost] Mirror Read Error:', { repo, rkey, error });
         }
         timings.mirror = performance.now() - mirrorStartedAt;
 

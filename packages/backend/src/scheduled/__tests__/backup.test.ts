@@ -125,4 +125,50 @@ describe('handleBackup', () => {
         await handleBackup({} as ScheduledEvent, { CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok' } as Env, {} as ExecutionContext);
         expect(consoleErrorSpy).toHaveBeenCalledWith('SKYBLUR_BACKUP binding is not set.');
     });
+
+    it('logs an error and continues when backing up a DO instance throws', async () => {
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const puts: { key: string; value: string }[] = [];
+        const mockEnv: Partial<Env> = {
+            CLOUDFLARE_ACCOUNT_ID: 'acc-123',
+            CLOUDFLARE_API_TOKEN: 'token-abc',
+            SKYBLUR_BACKUP: {
+                put: vi.fn(async (key: string, value: string) => { puts.push({ key, value }); }),
+            } as any,
+            SKYBLUR_DO_RESTRICTED: {
+                idFromString: vi.fn((id: string) => id as any),
+                get: vi.fn(() => ({ fetch: vi.fn().mockRejectedValue(new Error('DO dump failed')) }) as any),
+            } as any,
+            SKYBLUR_DO_POST_MIRROR: {
+                idFromString: vi.fn((id: string) => id as any),
+                get: vi.fn(() => ({
+                    fetch: vi.fn().mockResolvedValue(new Response(JSON.stringify({ did: 'did:plc:ok', records: [] }), { status: 200 })),
+                }) as any),
+            } as any,
+        };
+
+        globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+            const url = input.toString();
+            if (url.includes('/workers/durable_objects/namespaces') && !url.includes('/objects')) {
+                return new Response(JSON.stringify({
+                    result: [
+                        { id: 'ns-restricted', class: 'RestrictedPostDO' },
+                        { id: 'ns-mirror', class: 'PostMirrorDO' },
+                    ],
+                }), { status: 200 });
+            }
+            if (url.includes('/namespaces/ns-restricted/objects')) {
+                return new Response(JSON.stringify({ result: [{ id: 'obj-bad' }], result_info: {} }), { status: 200 });
+            }
+            return new Response(JSON.stringify({ result: [{ id: 'obj-ok' }], result_info: {} }), { status: 200 });
+        }) as any;
+
+        await handleBackup({} as ScheduledEvent, mockEnv as Env, {} as ExecutionContext);
+
+        expect(consoleErrorSpy).toHaveBeenCalledWith('Failed to backup object:', expect.objectContaining({
+            id: 'obj-bad',
+            className: 'RestrictedPostDO',
+        }));
+        expect(puts).toHaveLength(1);
+    });
 });

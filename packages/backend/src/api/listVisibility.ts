@@ -32,8 +32,10 @@ function normalizeServiceEndpoint(endpoint: unknown): string | null {
 
 export function isValidListUri(listUri: unknown, repoDid: string): listUri is string {
     if (typeof listUri !== 'string') return false;
-    const escapedDid = repoDid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`^at://${escapedDid}/app\\.bsky\\.graph\\.list/[^/?#]+$`).test(listUri);
+    const prefix = `at://${repoDid}/app.bsky.graph.list/`;
+    if (!listUri.startsWith(prefix)) return false;
+    const rkey = listUri.slice(prefix.length);
+    return rkey.length > 0 && !rkey.includes('/') && !rkey.includes('?') && !rkey.includes('#');
 }
 
 async function getRecord(repo: string, collection: string, rkey: string) {

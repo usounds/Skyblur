@@ -1,11 +1,12 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Use the real store's local memory implementation, including its conditional
 // deletes and lock behavior. No network, fake grant state is explicit per test.
 describe('browser session migration and revocation', () => {
   const did = 'did:plc:session-migration-test';
-  const legacy = () => `${did}.${createHmac('sha256', 'test-session-secret').update(did).digest('base64url')}`;
+  const sessionSecret = randomBytes(32).toString('hex');
+  const legacy = () => `${did}.${createHmac('sha256', sessionSecret).update(did).digest('base64url')}`;
 
   beforeEach(() => {
     vi.resetModules();
@@ -13,7 +14,7 @@ describe('browser session migration and revocation', () => {
     vi.stubEnv('USE_AWS_REAL_DB', 'false');
     vi.stubEnv('OAUTH_STORE_TABLE_NAME', '');
     vi.stubEnv('DATA_ENCRYPTION_KEY', '');
-    vi.stubEnv('SESSION_SECRET', 'test-session-secret');
+    vi.stubEnv('SESSION_SECRET', sessionSecret);
     (globalThis as unknown as { skyblurOAuthMemoryStore?: Map<string, unknown> }).skyblurOAuthMemoryStore?.clear();
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });

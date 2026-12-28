@@ -2,10 +2,11 @@ package consumer
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
-	"math/rand/v2"
+	"math/big"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -459,7 +460,11 @@ func waitWithJitter(ctx context.Context, maximum time.Duration) error {
 	if maximum <= 0 {
 		return nil
 	}
-	delay := time.Duration(rand.Int64N(int64(maximum) + 1))
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(maximum)+1))
+	delay := maximum
+	if err == nil {
+		delay = time.Duration(n.Int64())
+	}
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
 	select {
