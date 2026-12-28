@@ -1,6 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import path from 'path';
 import { resolveTermsFilePath } from '../termsFile';
+
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ 'x-nonce': 'test-nonce' }),
+}));
+
+vi.mock('@mantine/core', () => ({
+  Container: ({ children }: { children?: unknown }) => children,
+}));
+
+vi.mock('../TermsContent', () => ({
+  default: () => null,
+}));
 
 /**
  * Security tests for TermsPage file inclusion vulnerability mitigation.
@@ -29,5 +41,25 @@ describe('TermsPage security - file inclusion vulnerability mitigation', () => {
     '',
   ])('rejects invalid or traversal locale input: %s', (input) => {
     expect(() => resolveTermsFilePath(input)).toThrow('Invalid file path');
+  });
+
+  it('generates localized metadata and renders JSON-LD for en and ja', async () => {
+    const { generateTermsMetadata, renderTermsPage } = await import('../TermsPage');
+
+    expect(generateTermsMetadata('ja')).toMatchObject({
+      title: '利用規約 - Skyblur',
+      alternates: { canonical: '/ja/termofuse' },
+    });
+    expect(generateTermsMetadata('en', { canonical: '/custom', url: 'https://example.com' })).toMatchObject({
+      title: 'Terms of Use - Skyblur',
+      alternates: { canonical: '/custom' },
+      openGraph: { url: 'https://example.com' },
+    });
+
+    const jaTree = await renderTermsPage('ja');
+    const enTree = await renderTermsPage('en');
+    expect(JSON.stringify(jaTree)).toContain('application/ld+json');
+    expect(JSON.stringify(jaTree)).toContain('test-nonce');
+    expect(JSON.stringify(enTree)).toContain('Terms of Use');
   });
 });

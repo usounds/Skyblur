@@ -635,3 +635,14 @@ func TestRunnerReconnectsWhenStreamIsIdle(t *testing.T) {
 		t.Fatalf("idle connection was not replaced; calls=%d", calls.Load())
 	}
 }
+
+func TestWaitWithJitterEdges(t *testing.T) {
+	if err := waitWithJitter(context.Background(), 0); err != nil {
+		t.Fatalf("expected nil for zero duration, got %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := waitWithJitter(ctx, time.Minute); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+}
