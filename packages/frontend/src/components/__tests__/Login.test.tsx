@@ -333,35 +333,39 @@ describe("AuthenticationTitle with FedCM support", () => {
   it("displays loginError params and validates malformed handles before sign-in", async () => {
     const user = userEvent.setup();
     const origLocation = window.location;
-    delete (window as { location?: Location }).location;
-    window.location = {
+    const mockLocation = {
       ...origLocation,
       origin: "https://skyblur.uk",
       hostname: "skyblur.uk",
       search: "?loginError=invalid_handle",
       assign: vi.fn(),
-    } as unknown as Location;
+    };
+    Object.defineProperty(window, "location", { configurable: true, value: mockLocation });
 
-    const { rerender } = renderLogin();
-    expect(screen.getByText(/無効なハンドル|Invalid/i)).toBeInTheDocument();
+    try {
+      const { rerender } = renderLogin();
+      expect(screen.getByText(/無効なハンドル|Invalid/i)).toBeInTheDocument();
 
-    window.location.search = "?loginError=rejected";
-    rerender(
-      <MantineProvider>
-        <Notifications />
-        <AuthenticationTitle isModal={false} />
-      </MantineProvider>,
-    );
+      mockLocation.search = "?loginError=rejected";
+      rerender(
+        <MantineProvider>
+          <Notifications />
+          <AuthenticationTitle isModal={false} />
+        </MantineProvider>,
+      );
 
-    await user.click(screen.getByRole("checkbox"));
-    const input = screen.getByRole("combobox");
-    const loginButton = screen.getByRole("button", { name: /^ログイン$|^Login$/i });
+      await user.click(screen.getByRole("checkbox"));
+      const input = screen.getByRole("combobox");
+      const loginButton = screen.getByRole("button", { name: /^ログイン$|^Login$/i });
 
-    for (const bad of ["has space", "under_score", "@leading", "trailing.", "two..dots", "bad!char", "nodot", "alice.bsky.socal"]) {
-      await user.clear(input);
-      await user.type(input, bad);
-      await user.click(loginButton);
+      for (const bad of ["has space", "under_score", "@leading", "trailing.", "two..dots", "bad!char", "nodot", "alice.bsky.socal"]) {
+        await user.clear(input);
+        await user.type(input, bad);
+        await user.click(loginButton);
+      }
+      expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: origLocation });
     }
-    expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
   });
 });
