@@ -16,10 +16,10 @@ describe('HandleDidredolver', () => {
     vi.mocked(resolveHandleAction).mockResolvedValueOnce({ ok: true, did: 'did:plc:alice123' });
     await expect(resolveHandleViaHttp('alice.bsky.social')).resolves.toBe('did:plc:alice123');
 
-    vi.mocked(resolveHandleAction).mockResolvedValueOnce({ ok: false, error: 'Not found' });
+    vi.mocked(resolveHandleAction).mockResolvedValueOnce({ ok: false, error: 'Not found', status: 404 });
     await expect(resolveHandleViaHttp('alice.bsky.social')).rejects.toThrow(new ResolverError('Not found'));
 
-    vi.mocked(resolveHandleAction).mockResolvedValueOnce({ ok: false, error: '' });
+    vi.mocked(resolveHandleAction).mockResolvedValueOnce({ ok: false, error: '', status: 404 });
     await expect(resolveHandleViaHttp('alice.bsky.social')).rejects.toThrow('failed to resolve alice.bsky.social');
   });
 

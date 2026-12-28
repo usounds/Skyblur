@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import DropdownMenu from '../DropdownMenu';
-import { VISIBILITY_FOLLOWERS, VISIBILITY_PASSWORD, VISIBILITY_PUBLIC, type PostListItem } from '@/types/types';
+import { type PostListItem } from '@/types/types';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
@@ -45,7 +45,7 @@ function makePost(overrides: Partial<PostListItem> = {}): PostListItem {
       text: 'hello [world]',
       uri: 'at://did:plc:alice/app.bsky.feed.post/r1',
       createdAt: '2026-01-01T00:00:00Z',
-      visibility: VISIBILITY_PUBLIC,
+      visibility: 'public',
     },
     blurATUri: 'at://did:plc:alice/uk.skyblur.post/r1',
     blurURL: 'https://skyblur.uk/post/did:plc:alice/r1',
@@ -68,7 +68,7 @@ describe('DropdownMenu', () => {
         text: 'secret [text]',
         uri: 'at://did:plc:alice/app.bsky.feed.post/r1',
         createdAt: '2026-01-01T00:00:00Z',
-        visibility: VISIBILITY_FOLLOWERS,
+        visibility: 'followers',
       },
     });
     const handleEdit = vi.fn();
@@ -124,7 +124,7 @@ describe('DropdownMenu', () => {
         text: 'pw [post]',
         uri: 'at://did:plc:alice/app.bsky.feed.post/r2',
         createdAt: '2026-01-01T00:00:00Z',
-        visibility: VISIBILITY_PASSWORD,
+        visibility: 'password',
       },
       blurATUri: 'at://did:plc:alice/uk.skyblur.post/r2',
     });

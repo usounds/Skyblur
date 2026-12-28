@@ -166,7 +166,7 @@ describe('PostComposerRouteScaffold', () => {
     fireEvent.click(screen.getByRole('button', { name: /次へ|Next/i }));
     await waitFor(() => expect(screen.getAllByRole('button', { name: /次へ|Next/i })).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: /次へ|Next/i }));
-    const submitBtn = await screen.findByRole('button', { name: /^投稿$|Post/i });
+    const submitBtn = await screen.findByRole('button', { name: /^(投稿する|Post)$/i });
     await act(async () => {
       fireEvent.click(submitBtn);
     });
@@ -225,9 +225,10 @@ describe('PostComposerRouteScaffold', () => {
             mode: 'edit',
             authorDid: 'did:plc:alice',
             blurUri: 'at://did:plc:alice/uk.skyblur.post/e1',
-            postUri: 'at://did:plc:alice/app.bsky.feed.post/e1',
             text: 'edit [secret]',
             visibility: 'public',
+            originalVisibility: 'public',
+            originalStorageFormat: 'public-record',
           }}
         />
       </MantineProvider>,
