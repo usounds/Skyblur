@@ -21,12 +21,7 @@ For the Go consumer, run `go -C packages/jetstream-consumer test ./...`.
 - `packages/jetstream-consumer`: Go worker (Fly.io)
 - `lexicon`: AT Protocol schemas
 
-Frontend and backend deploy independently through GitHub Actions. For a local
-frontend container build, use the repository root as the Docker build context:
-
-```sh
-docker build -f packages/frontend/Dockerfile .
-```
+Frontend and backend deploy independently through GitHub Actions.
 
 ## System Architecture / システム構成
 

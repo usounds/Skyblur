@@ -1,4 +1,5 @@
-import { BodyLimitError, readResponseBytes } from "@skyblur/shared/boundedBody";
+import type { OutgoingHttpHeaders } from "node:http";
+import { BodyLimitError, readBodyBytes } from "@skyblur/shared/boundedBody";
 import {
   CompositeDidDocumentResolver,
   CompositeHandleResolver,
@@ -15,9 +16,12 @@ import {
   type ProtectedResourceMetadataCache,
 } from "@atcute/oauth-node-client";
 
+import { pinnedHttpsRequest } from "../publicNetwork.server";
 import { scopeList } from "./constants";
 import { DynamoOAuthStore, requestOAuthLock } from "./dynamo-store";
 import { isValidServerSideHandle, normalizeOAuthHandle } from "./handle";
+
+const ALLOWED_OAUTH_METHODS = new Set(["GET", "HEAD", "POST"]);
 
 const oauthClients = new Map<string, OAuthClient>();
 type CachedOAuthMetadataResponse = {
@@ -87,6 +91,7 @@ export function isSafeOAuthResourceUrl(value: string | URL) {
     url.protocol === "https:" &&
     url.username === "" &&
     url.password === "" &&
+    url.port === "" &&
     !isUnsafeHost(url.hostname)
   );
 }
@@ -151,10 +156,62 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function resolveRequestBody(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  headers: Headers,
+  signal?: AbortSignal,
+): Promise<Uint8Array | undefined> {
+  const rawBody = init?.body;
+  if (rawBody === undefined) {
+    if (input instanceof Request && input.body !== null) {
+      return new Uint8Array(await input.arrayBuffer());
+    }
+    return undefined;
+  }
+  if (rawBody === null) return undefined;
+  if (typeof rawBody === "string") return new TextEncoder().encode(rawBody);
+  if (rawBody instanceof Uint8Array) return rawBody;
+  if (rawBody instanceof ArrayBuffer) return new Uint8Array(rawBody);
+  if (ArrayBuffer.isView(rawBody)) {
+    return new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength);
+  }
+  if (rawBody instanceof URLSearchParams) {
+    if (!headers.has("content-type")) {
+      headers.set("content-type", "application/x-www-form-urlencoded;charset=UTF-8");
+    }
+    return new TextEncoder().encode(rawBody.toString());
+  }
+  if (rawBody instanceof Blob) return new Uint8Array(await rawBody.arrayBuffer());
+  if (rawBody instanceof ReadableStream) {
+    return readBodyBytes(rawBody, 5 * 1024 * 1024, signal ?? AbortSignal.timeout(10_000));
+  }
+  throw new UnsafeOAuthResourceError("Unsupported request body type");
+}
+
+function toOutgoingHeaders(headers: Headers, body?: Uint8Array): OutgoingHttpHeaders {
+  const outgoing: OutgoingHttpHeaders = {};
+  headers.forEach((value, key) => {
+    const lower = key.toLowerCase();
+    if (lower === "host" || lower === "connection") return;
+    outgoing[lower] = value;
+  });
+  outgoing["accept-encoding"] = "identity";
+  if (body && outgoing["content-length"] === undefined) {
+    outgoing["content-length"] = String(body.byteLength);
+  }
+  return outgoing;
+}
+
 export const guardedOAuthFetch: typeof fetch = async (input, init) => {
   const url = getFetchUrl(input);
   assertSafeOAuthResourceUrl(url);
-  const retryable = isRetryableOAuthFetch(input, init);
+  const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+  if (!ALLOWED_OAUTH_METHODS.has(method)) {
+    throw new UnsafeOAuthResourceError(url.href);
+  }
+
+  const retryable = method === "GET" || method === "HEAD";
   const fallbackable = isProtectedResourceMetadataFetch(input, init);
   const attempts = retryable ? 3 : 1;
   // The SDK also uses this fetch for authenticated XRPC. Keep those resource
@@ -165,22 +222,25 @@ export const guardedOAuthFetch: typeof fetch = async (input, init) => {
   const parentSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
   const signal = resourceRequest ? parentSignal : AbortSignal.any([AbortSignal.timeout(10_000), ...(parentSignal ? [parentSignal] : [])]);
   const maxBytes = fallbackable ? 1024 : 64 * 1024;
+  const body = await resolveRequestBody(input, init, requestHeaders, signal);
+  const outgoingHeaders = toOutgoingHeaders(requestHeaders, body);
 
   let lastError: unknown;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       signal?.throwIfAborted();
-      const upstream = await fetch(input, resourceRequest ? init : { ...init, signal });
-      let response = upstream;
-      if (!resourceRequest) {
-        const body = await readResponseBytes(upstream, maxBytes, signal!);
-        const headers = new Headers(upstream.headers);
-        headers.delete("content-length");
-        headers.delete("content-encoding");
-        response = new Response([101, 204, 205, 304].includes(upstream.status) ? null : (body as unknown as BodyInit), {
-          status: upstream.status, statusText: upstream.statusText, headers,
-        });
-        if (fallbackable) await cacheProtectedResourceMetadata(input, response, new TextDecoder().decode(body));
+      const response = await pinnedHttpsRequest(url, {
+        method,
+        headers: outgoingHeaders,
+        body,
+        maxBytes,
+        streaming: resourceRequest,
+        signal,
+        createUnsafeError: (target) => new UnsafeOAuthResourceError(target.href),
+        createRedirectError: (target) => new UnsafeOAuthResourceError(target.href),
+      });
+      if (!resourceRequest && fallbackable) {
+        await cacheProtectedResourceMetadata(input, response, await response.clone().text());
       }
       if (!retryable || !isRetryableOAuthStatus(response.status) || attempt === attempts - 1) {
         if (fallbackable && isRetryableOAuthStatus(response.status)) {
@@ -193,7 +253,7 @@ export const guardedOAuthFetch: typeof fetch = async (input, init) => {
       lastError = new Error(`OAuth metadata fetch returned ${response.status}`);
     } catch (error) {
       lastError = error;
-      if (error instanceof BodyLimitError || signal?.aborted) throw error;
+      if (error instanceof BodyLimitError || error instanceof UnsafeOAuthResourceError || signal?.aborted) throw error;
       if (!retryable || attempt === attempts - 1) {
         if (fallbackable) {
           const cached = await getCachedProtectedResourceMetadata(input);
@@ -210,12 +270,20 @@ export const guardedOAuthFetch: typeof fetch = async (input, init) => {
 };
 
 export const guardedWellKnownFetch: typeof fetch = (input, init) => {
-  const url = new URL(
-    typeof input === "string" || input instanceof URL ? input : input.url,
-  );
+  const url = getFetchUrl(input);
   const handle = normalizeOAuthHandle(url.hostname);
 
-  if (!handle || !isValidServerSideHandle(handle)) {
+  if (
+    url.protocol !== "https:" ||
+    url.username !== "" ||
+    url.password !== "" ||
+    url.port !== "" ||
+    url.search !== "" ||
+    url.hash !== "" ||
+    url.pathname !== "/.well-known/atproto-did" ||
+    !handle ||
+    !isValidServerSideHandle(handle)
+  ) {
     throw new TypeError("Blocked unsafe handle resolution request");
   }
 

@@ -46,6 +46,13 @@ describe('DidDocCache API', () => {
         expect(c.json).toHaveBeenCalledWith({ error: 'Missing did parameter' }, 400);
     });
 
+    it('should return 400 if did:web is unsafe', async () => {
+        const c = createCtx({ actor: 'did:web:127.0.0.1', forceRefresh: 'false' });
+        await handle(c);
+        expect(c.json).toHaveBeenCalledWith({ error: 'Invalid did parameter' }, 400);
+        expect(mockResolve).not.toHaveBeenCalled();
+    });
+
     it('should return 400 if forceRefresh is missing', async () => {
         const c = createCtx({ actor: 'did:test' }); // forceRefresh undefined -> null
         await handle(c);

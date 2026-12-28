@@ -225,6 +225,7 @@ overrides:
   undici: 7.30.1
   sharp: 0.35.5
   hono@<5: ^4.12.23
+  jose: ^6.2.5
 
 importers:
 
@@ -3725,11 +3726,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  jose@4.15.9:
-    resolution: {integrity: sha512-1vUQX+IdDMVPj4k8kOxgUqlcK518yluMuGZwqlr44FS1ppZB/5GWh4rZG89erpOBOJjU/OBsnCVFfapsRz6nEA==}
-
-  jose@5.2.3:
-    resolution: {integrity: sha512-KUXdbctm1uHVL8BYhnyHkgp3zDX5KW8ZhAKVFEfUbU2P8Alpzjb+48hHvjOdQIyPshoblhzsuqOwEEAbtHVirA==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-tokens@10.0.3:
     resolution: {integrity: sha512-hnxC4JqFGFv1VxK/R5b7j+0IrrwQlaGkMk/QDe6Ft3J58/5EPrsIMuvjwoxGwtemG98IKH0XtgE1nBOxfImggA==}
@@ -8845,9 +8843,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  jose@4.15.9: {}
-
-  jose@5.2.3: {}
+  jose@6.3.1: {}
 
   js-tokens@10.0.3: {}
 
@@ -9414,7 +9410,7 @@ snapshots:
 
   openid-client@5.6.4:
     dependencies:
-      jose: 4.15.9
+      jose: 6.3.1
       lru-cache: 6.0.0
       object-hash: 2.2.0
       oidc-token-hash: 5.2.0
@@ -9978,7 +9974,7 @@ snapshots:
     dependencies:
       '@aws/durable-execution-sdk-js': 1.0.2
       aws4fetch: 1.0.18
-      jose: 5.2.3
+      jose: 6.3.1
       openid-client: 5.6.4
     optionalDependencies:
       sst-darwin-arm64: 4.17.2

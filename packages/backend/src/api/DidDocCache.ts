@@ -1,4 +1,5 @@
 import { getResolver as getPlcResolver } from '@/logic/DidPlcResolver';
+import { guardedWebDidFetch, isValidWebDid } from '@/logic/didValidation';
 import { Resolver } from 'did-resolver';
 import { Context } from 'hono';
 import { getResolver as getWebResolver } from 'web-did-resolver';
@@ -9,6 +10,9 @@ export async function handle(c: Context) {
 
   if (!did) {
     return c.json({ error: 'Missing did parameter' }, 400);
+  }
+  if (did.startsWith('did:web:') && !isValidWebDid(did)) {
+    return c.json({ error: 'Invalid did parameter' }, 400);
   }
   if (forceRefresh === null) {
     return c.json({ error: 'Missing forceRefresh parameter' }, 400);
@@ -36,7 +40,7 @@ export async function handle(c: Context) {
     // --- 正しい Resolver の組み立て ---
     const resolverInstance = new Resolver({
       ...getPlcResolver(),
-      ...getWebResolver(),
+      ...getWebResolver({ fetch: guardedWebDidFetch }),
     });
 
     const didDocument = await resolverInstance.resolve(did);
