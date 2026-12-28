@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { randomJitterMs, toRejectionError, trimTrailingPunctuation, trimTrailingSlashes } from '@skyblur/shared/runtime';
+import { randomJitterMs, replaceBracketedSegments, toRejectionError, trimTrailingPunctuation, trimTrailingSlashes } from '@skyblur/shared/runtime';
 
 describe('@skyblur/shared/runtime', () => {
   afterEach(() => {
@@ -46,5 +46,13 @@ describe('@skyblur/shared/runtime', () => {
     expect(trimTrailingPunctuation('日本語タグ')).toBe('日本語タグ');
     expect(trimTrailingPunctuation('...')).toBe('');
     expect(trimTrailingPunctuation('')).toBe('');
+  });
+
+  it('replaces bracketed segments linearly including multiline and nested openers', () => {
+    expect(replaceBracketedSegments('hello [secret] and [more\ntext]', (s) => `<${s}>`)).toBe(
+      'hello <secret> and <more\ntext>',
+    );
+    expect(replaceBracketedSegments('plain text', (s) => `<${s}>`)).toBe('plain text');
+    expect(replaceBracketedSegments('a [b [c] d [unclosed', (s) => `*${s}*`)).toBe('a *b [c* d [unclosed');
   });
 });

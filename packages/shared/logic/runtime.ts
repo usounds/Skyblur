@@ -24,6 +24,29 @@ export function trimTrailingPunctuation(value: string): string {
 }
 
 /**
+ * Replaces non-nested bracketed `[inner]` segments in linear time without regex backtracking.
+ */
+export function replaceBracketedSegments(
+  input: string,
+  replacer: (inner: string) => string,
+): string {
+  let result = '';
+  let cursor = 0;
+
+  while (cursor < input.length) {
+    const open = input.indexOf('[', cursor);
+    if (open === -1) break;
+    const close = input.indexOf(']', open + 1);
+    if (close === -1) break;
+
+    result += input.slice(cursor, open) + replacer(input.slice(open + 1, close));
+    cursor = close + 1;
+  }
+
+  return cursor === 0 ? input : result + input.slice(cursor);
+}
+
+/**
  * Generates unbiased millisecond jitter in [minMs, minMs + floor(spanMs)) using rejection sampling.
  */
 export function randomJitterMs(minMs: number, spanMs: number): number {
