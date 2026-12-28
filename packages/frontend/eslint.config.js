@@ -4,6 +4,7 @@ const eslintConfig = [
   ...coreWebVitals,
   {
     rules: {
+      'prefer-promise-reject-errors': 'error',
       'react-hooks/immutability': 'off',
       'react-hooks/set-state-in-effect': 'off',
     },

@@ -1,3 +1,4 @@
+import { toRejectionError } from "@skyblur/shared/runtime";
 import type { PostComposerInitialData, PostComposerState } from "@/types/postComposer";
 import { transformPostText } from "@/logic/postComposer/text";
 import { fromReplyPostSnapshot, toReplyPostSnapshot } from "./TempPost";
@@ -38,7 +39,7 @@ async function database(): Promise<IDBDatabase> {
       store.createIndex("ownerDid", "ownerDid");
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(toRejectionError(request.error, "Failed to open post drafts database."));
   });
 }
 
@@ -49,8 +50,8 @@ async function transaction<T>(mode: IDBTransactionMode, operation: (store: IDBOb
       const tx = db.transaction("drafts", mode);
       const request = operation(tx.objectStore("drafts"));
       tx.oncomplete = () => resolve(request.result);
-      tx.onabort = () => reject(tx.error);
-      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(toRejectionError(tx.error, "Post drafts transaction aborted."));
+      tx.onerror = () => reject(toRejectionError(tx.error, "Post drafts transaction failed."));
     });
   } finally {
     db.close();

@@ -97,9 +97,6 @@ export const ProfilePage = () => {
             console.error('Error fetching preference: ' + e)
             throw e
         }
-
-        console.error('Error or MyPage not enabled')
-        setErrorMessage(locale.Profile_NotPublish);
     }
 
     if (!isMounted) {

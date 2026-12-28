@@ -308,5 +308,79 @@ describe("Dynamo OAuth store", () => {
     const retrieved = await store.get('user-sst');
     expect(retrieved).toEqual({ token: 'sst-linked-secret' });
   });
+
+  it('throws non-conditional delete errors after callback succeeds', async () => {
+    vi.stubEnv('USE_AWS_REAL_DB', 'true');
+    vi.stubEnv('OAUTH_STORE_TABLE_NAME', 'oauth-store');
+
+    const releaseError = new Error('Dynamo delete failed');
+    const send = vi.fn()
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(releaseError);
+    vi.doMock('@aws-sdk/client-dynamodb', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@aws-sdk/client-dynamodb')>();
+      return {
+        ...actual,
+        DynamoDBClient: vi.fn(function DynamoDBClient() {
+          return { send };
+        }),
+      };
+    });
+
+    const { requestOAuthLock } = await import('../dynamo-store');
+    await expect(requestOAuthLock('release-err', async () => 'ok')).rejects.toThrow('Dynamo delete failed');
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves callback errors when lock release also fails', async () => {
+    vi.stubEnv('USE_AWS_REAL_DB', 'true');
+    vi.stubEnv('OAUTH_STORE_TABLE_NAME', 'oauth-store');
+
+    const send = vi.fn()
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error('Dynamo delete failed'));
+    vi.doMock('@aws-sdk/client-dynamodb', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@aws-sdk/client-dynamodb')>();
+      return {
+        ...actual,
+        DynamoDBClient: vi.fn(function DynamoDBClient() {
+          return { send };
+        }),
+      };
+    });
+
+    const { requestOAuthLock } = await import('../dynamo-store');
+    await expect(
+      requestOAuthLock('fn-err', async () => {
+        throw new Error('Callback failed');
+      }),
+    ).rejects.toThrow('Callback failed');
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores ConditionalCheckFailedException when releasing an expired lock', async () => {
+    vi.stubEnv('USE_AWS_REAL_DB', 'true');
+    vi.stubEnv('OAUTH_STORE_TABLE_NAME', 'oauth-store');
+
+    const send = vi.fn()
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce({
+        __type: 'com.amazonaws.dynamodb.v20120810#ConditionalCheckFailedException',
+        $metadata: { httpStatusCode: 400 },
+      });
+    vi.doMock('@aws-sdk/client-dynamodb', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@aws-sdk/client-dynamodb')>();
+      return {
+        ...actual,
+        DynamoDBClient: vi.fn(function DynamoDBClient() {
+          return { send };
+        }),
+      };
+    });
+
+    const { requestOAuthLock } = await import('../dynamo-store');
+    await expect(requestOAuthLock('expired-release', async () => 'done')).resolves.toBe('done');
+    expect(send).toHaveBeenCalledTimes(2);
+  });
 });
 

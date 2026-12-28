@@ -27,3 +27,25 @@ export function randomJitterMs(minMs: number, spanMs: number): number {
   } while (value >= limit);
   return minMs + (value % span);
 }
+
+/**
+ * Normalizes an arbitrary rejection or DOM error reason into an Error instance.
+ */
+export function toRejectionError(reason: unknown, fallbackMessage: string): Error {
+  if (reason instanceof Error) {
+    return reason;
+  }
+  if (typeof reason === "string" && reason.length > 0) {
+    return new Error(reason);
+  }
+  if (
+    typeof reason === "object" &&
+    reason !== null &&
+    "message" in reason &&
+    typeof reason.message === "string" &&
+    reason.message.length > 0
+  ) {
+    return new Error(reason.message);
+  }
+  return new Error(fallbackMessage);
+}

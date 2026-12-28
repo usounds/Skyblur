@@ -97,8 +97,8 @@ for (const locale of locales) {
   }
 }
 
-const enKeys = Object.keys(flattenedByLocale.en).sort();
-const jaKeys = Object.keys(flattenedByLocale.ja).sort();
+const enKeys = Object.keys(flattenedByLocale.en).sort(compareStrings);
+const jaKeys = Object.keys(flattenedByLocale.ja).sort(compareStrings);
 if (JSON.stringify(enKeys) !== JSON.stringify(jaKeys)) {
   throw new Error("English and Japanese locale keys are not aligned.");
 }

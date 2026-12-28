@@ -484,6 +484,50 @@ export class DynamoOAuthStore<K extends string, V> implements Store<K, V> {
   }
 }
 
+async function executeWithOAuthLock<T>(
+  pk: string,
+  owner: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  let outcome: { ok: true; value: T } | { ok: false; error: unknown };
+  try {
+    outcome = { ok: true, value: await fn() };
+  } catch (error) {
+    outcome = { ok: false, error };
+  }
+
+  let releaseError: unknown;
+  let hasReleaseError = false;
+  try {
+    await sendDynamo(
+      new DeleteItemCommand({
+        TableName: getTableName(),
+        Key: { pk: { S: pk } },
+        ConditionExpression: "#owner = :owner",
+        ExpressionAttributeNames: {
+          "#owner": "owner",
+        },
+        ExpressionAttributeValues: {
+          ":owner": { S: owner },
+        },
+      }),
+    );
+  } catch (error) {
+    if (!isConditionalCheckFailed(error)) {
+      releaseError = error;
+      hasReleaseError = true;
+    }
+  }
+
+  if (!outcome.ok) {
+    throw outcome.error;
+  }
+  if (hasReleaseError) {
+    throw releaseError;
+  }
+  return outcome.value;
+}
+
 export async function requestOAuthLock<T>(name: string, fn: () => Promise<T>): Promise<T> {
   const pk = `lock:${name}`;
   const deadline = Date.now() + 70_000;
@@ -493,6 +537,7 @@ export async function requestOAuthLock<T>(name: string, fn: () => Promise<T>): P
     const now = Math.floor(Date.now() / 1000);
     const expiresAt = now + LOCK_TTL_SECONDS;
 
+    let acquired = false;
     try {
       await sendDynamo(
         new PutItemCommand({
@@ -510,30 +555,7 @@ export async function requestOAuthLock<T>(name: string, fn: () => Promise<T>): P
           },
         }),
       );
-
-      try {
-        return await fn();
-      } finally {
-        try {
-          await sendDynamo(
-            new DeleteItemCommand({
-              TableName: getTableName(),
-              Key: { pk: { S: pk } },
-              ConditionExpression: "#owner = :owner",
-              ExpressionAttributeNames: {
-                "#owner": "owner",
-              },
-              ExpressionAttributeValues: {
-                ":owner": { S: owner },
-              },
-            }),
-          );
-        } catch (error) {
-          if (!isConditionalCheckFailed(error)) {
-            throw error;
-          }
-        }
-      }
+      acquired = true;
     } catch (error) {
       if (!isConditionalCheckFailed(error)) {
         throw error;
@@ -546,6 +568,10 @@ export async function requestOAuthLock<T>(name: string, fn: () => Promise<T>): P
       if (waitMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, waitMs));
       }
+    }
+
+    if (acquired) {
+      return executeWithOAuthLock(pk, owner, fn);
     }
   }
 

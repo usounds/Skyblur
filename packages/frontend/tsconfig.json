@@ -9,6 +9,7 @@
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
+    "allowUnreachableCode": false,
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
@@ -28,6 +29,7 @@
       ]
     },
     "types": [
+      "@atcute/atproto",
       "@atcute/bluesky",
       "node",
       "react",
