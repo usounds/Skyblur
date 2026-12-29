@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { readTermsMarkdown } from '@/app/termofuse/termsFile';
 import en from '@/locales/en';
 import ja from '@/locales/ja';
 import type { Locales } from '@/state/Locale';
@@ -197,8 +196,7 @@ function generateTermsMarkdown(locale: Locales): PageMarkdownResult {
 
   let termsBody = '';
   try {
-    const filePath = path.join(process.cwd(), 'src', 'locales', 'terms', `${locale}.md`);
-    termsBody = fs.readFileSync(filePath, 'utf-8');
+    termsBody = readTermsMarkdown(locale);
   } catch {
     termsBody = isJa ? '# 利用規約\n\n利用規約を読み込めませんでした。' : '# Terms of Use\n\nFailed to load terms.';
   }

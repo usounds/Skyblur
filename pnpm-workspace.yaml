@@ -73,7 +73,6 @@ overrides:
   minimatch: ^11.0.2
   glob: ^14.0.3
   postcss: ^8.5.35
-  nanoid: 3.3.18
   "@atcute/time-ms": 1.2.3
   "@atcute/util-text": 1.1.1
   "@emnapi/runtime": 1.11.2

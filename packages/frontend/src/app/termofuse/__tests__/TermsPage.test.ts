@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import path from 'path';
-import { resolveTermsFilePath } from '../termsFile';
+import { readTermsMarkdown, resolveTermsFilePath } from '../termsFile';
 
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-nonce': 'test-nonce' }),
@@ -41,6 +41,12 @@ describe('TermsPage security - file inclusion vulnerability mitigation', () => {
     '',
   ])('rejects invalid or traversal locale input: %s', (input) => {
     expect(() => resolveTermsFilePath(input)).toThrow('Invalid file path');
+    expect(() => readTermsMarkdown(input)).toThrow('Invalid file path');
+  });
+
+  it('reads markdown terms files for valid locales', () => {
+    expect(readTermsMarkdown('ja')).toContain('利用規約');
+    expect(readTermsMarkdown('en')).toContain('Terms of Use');
   });
 
   it('generates localized metadata and renders JSON-LD for en and ja', async () => {
