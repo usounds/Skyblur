@@ -14,52 +14,7 @@ allowBuilds:
 # Intentional 24h (1440m) release-age baseline; excluded from Semgrep's 7-day rule in .github/workflows/semgrep.yml.
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - "@atpassport/client@0.2.0-b1 || 0.2.0-b2 || 0.2.0-b4 || 0.2.1 ||
-    1.0.0-beta.1 || 1.0.1 || 1.1.0-beta.1"
-  - "@atcute/lexicons@2.0.3"
-  - "@atcute/tid@1.1.4"
-  - "@atcute/uint8array@1.1.5"
-  - "@aws-sdk/client-lambda@3.1088.0 || 3.1095.0"
-  - "@aws-sdk/core@3.975.3 || 3.977.0"
-  - "@aws-sdk/credential-provider-env@3.972.59 || 3.972.61"
-  - "@aws-sdk/credential-provider-http@3.972.61 || 3.972.63"
-  - "@aws-sdk/credential-provider-ini@3.973.3 || 3.973.6"
-  - "@aws-sdk/credential-provider-login@3.972.65 || 3.972.68"
-  - "@aws-sdk/credential-provider-node@3.972.69 || 3.972.72"
-  - "@aws-sdk/credential-provider-process@3.972.59 || 3.972.61"
-  - "@aws-sdk/credential-provider-sso@3.973.3 || 3.973.5"
-  - "@aws-sdk/credential-provider-web-identity@3.972.65 || 3.972.67"
-  - "@aws-sdk/nested-clients@3.997.33 || 3.997.35"
-  - "@aws-sdk/signature-v4-multi-region@3.996.41 || 3.996.42"
-  - "@aws-sdk/token-providers@3.1088.0 || 3.1095.0"
-  - "@aws-sdk/types@3.974.2"
-  - "@aws-sdk/xml-builder@3.972.36 || 3.972.37"
-  - "@tailwindcss/node@4.3.3"
-  - "@tailwindcss/oxide-android-arm64@4.3.3"
-  - "@tailwindcss/oxide-darwin-arm64@4.3.3"
-  - "@tailwindcss/oxide-darwin-x64@4.3.3"
-  - "@tailwindcss/oxide-freebsd-x64@4.3.3"
-  - "@tailwindcss/oxide-linux-arm-gnueabihf@4.3.3"
-  - "@tailwindcss/oxide-linux-arm64-gnu@4.3.3"
-  - "@tailwindcss/oxide-linux-arm64-musl@4.3.3"
-  - "@tailwindcss/oxide-linux-x64-gnu@4.3.3"
-  - "@tailwindcss/oxide-linux-x64-musl@4.3.3"
-  - "@tailwindcss/oxide-wasm32-wasi@4.3.3"
-  - "@tailwindcss/oxide-win32-arm64-msvc@4.3.3"
-  - "@tailwindcss/oxide-win32-x64-msvc@4.3.3"
-  - "@tailwindcss/oxide@4.3.3"
-  - "@tailwindcss/postcss@4.3.3"
-  - autoprefixer@10.5.4
-  - caniuse-lite@1.0.30001806
-  - tailwindcss@4.3.3
-  - "@atcute/bluesky@4.0.16"
-  - "@playwright/test@1.62.0"
-  - playwright-core@1.62.0
-  - playwright@1.62.0
-  - "@cloudflare/workers-types@5.20261016.1 || 5.20261113.1"
-  - miniflare@5.20261012.1-beta || 5.20261217.1
-  - wrangler@4.151.1 || 4.176.2
-  - hono@5.0.5
+  - "@atpassport/client@1.1.0-beta.1"
 overrides:
   # These plugins are validated against ESLint 10 by frontend's verify:eslint.
   eslint-plugin-import@2.32.0>eslint: ^10.17.0
