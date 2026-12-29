@@ -314,6 +314,19 @@
       "Resource": "arn:aws:cloudfront::036820509199:function/frontend-preview-*"
     },
     {
+      "Sid": "CloudFrontKeyValueStore",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront-keyvaluestore:DescribeKeyValueStore",
+        "cloudfront-keyvaluestore:GetKey",
+        "cloudfront-keyvaluestore:ListKeys",
+        "cloudfront-keyvaluestore:PutKey",
+        "cloudfront-keyvaluestore:DeleteKey",
+        "cloudfront-keyvaluestore:UpdateKeys"
+      ],
+      "Resource": "arn:aws:cloudfront::036820509199:key-value-store/15136387-faea-4244-b9c3-578cc517b4aa"
+    },
+    {
       "Sid": "Certificate",
       "Effect": "Allow",
       "Action": [

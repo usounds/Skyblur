@@ -333,8 +333,8 @@ importers:
         specifier: ^1.1.5
         version: 1.1.5
       '@atpassport/client':
-        specifier: file:vendor/atpassport-client-1.1.0-beta.1.tgz
-        version: file:packages/frontend/vendor/atpassport-client-1.1.0-beta.1.tgz(react@19.3.1)
+        specifier: 1.1.0-beta.1
+        version: 1.1.0-beta.1(react@19.3.1)
       '@aws-sdk/client-dynamodb':
         specifier: 3.1197.0
         version: 3.1197.0
@@ -679,9 +679,8 @@ packages:
   '@atcute/varint@2.0.3':
     resolution: {integrity: sha512-z+tnyZvNvdDLzfXP2ufY40stWeYBh5U7xs5LKWljSDtL2XenJHDXOBk1suQ8PTibW3Sk0yAejt14YY6VDP8PhA==}
 
-  '@atpassport/client@file:packages/frontend/vendor/atpassport-client-1.1.0-beta.1.tgz':
-    resolution: {integrity: sha512-YDj5Ph5EUcz7NsdqHKXfGCh1HUrcKII7eaCfwLkNmQ60t+X+xApSJMMM2vDDRr3HqJbpvNJbPXFXqL0OoT33Zw==, tarball: file:packages/frontend/vendor/atpassport-client-1.1.0-beta.1.tgz}
-    version: 1.1.0-beta.1
+  '@atpassport/client@1.1.0-beta.1':
+    resolution: {integrity: sha512-6utIxWNZEWWzKm7xPkUWt/R6pe2KI50rLT9nf6Zbz5keWz1QdPjFMEHIdYcp0fwCwL2ixcWkXpmlMldI2Z2hQg==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18.0.0'
@@ -5538,7 +5537,7 @@ snapshots:
 
   '@atcute/varint@2.0.3': {}
 
-  '@atpassport/client@file:packages/frontend/vendor/atpassport-client-1.1.0-beta.1.tgz(react@19.3.1)':
+  '@atpassport/client@1.1.0-beta.1(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
