@@ -1,4 +1,7 @@
+import { getAtPassportUrl } from './oauth/atpassport';
+
 export function createContentSecurityPolicy(nonce: string, isDevelopment: boolean, isHttps = true) {
+    const passportOrigins = new Set(['https://atpassport.net', 'https://dev.atpassport.net', 'https://preview.atpassport.net', new URL(getAtPassportUrl()).origin]);
     return [
         "default-src 'self'",
         `script-src 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ''}`,
@@ -8,7 +11,7 @@ export function createContentSecurityPolicy(nonce: string, isDevelopment: boolea
         "img-src 'self' https: data: blob:",
         "font-src 'self'",
         // FedCM checks its IdP configuration URL against connect-src.
-        `connect-src 'self' https://atpassport.net https://dev.atpassport.net https://preview.atpassport.net https://public.api.bsky.app https://constellation.microcosm.blue https://cloudflareinsights.com${isDevelopment ? ' https: ws: wss:' : ''}`,
+        `connect-src 'self' ${[...passportOrigins].join(' ')} https://public.api.bsky.app https://constellation.microcosm.blue https://cloudflareinsights.com${isDevelopment ? ' https: ws: wss:' : ''}`,
         "worker-src 'self'",
         "media-src 'self' https: blob:",
         "object-src 'none'",

@@ -34,6 +34,7 @@ export default $config({
       link: [oauthStore, dataEncryptionKey, oauthPrivateKey],
       environment: {
         NEXT_PUBLIC_BASE_URL: baseUrl,
+        NEXT_PUBLIC_ATPASSPORT_URL: process.env.NEXT_PUBLIC_ATPASSPORT_URL || "https://atpassport.net",
         OAUTH_STORE_TABLE_NAME: oauthStore.name,
         DATA_ENCRYPTION_KEY: dataEncryptionKey.value,
         OAUTH_PRIVATE_KEY_JWK: oauthPrivateKey.value,

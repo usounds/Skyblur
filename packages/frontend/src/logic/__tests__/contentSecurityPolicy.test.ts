@@ -1,9 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { proxy } from '../../proxy';
 import { createContentSecurityPolicy } from '../contentSecurityPolicy';
 
 describe('Content Security Policy', () => {
+    it('allows the configured Passport origin', () => {
+        vi.stubEnv('NEXT_PUBLIC_ATPASSPORT_URL', 'https://passport.example.com');
+        try {
+            const sources = createContentSecurityPolicy('nonce', false).split('; ')
+                .find((directive) => directive.startsWith('connect-src '))!.split(' ');
+            expect(sources).toContain('https://passport.example.com');
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
     it('blocks injected scripts and embeds without disabling federation or inline styles', () => {
         const policy = createContentSecurityPolicy('test-nonce', false);
         expect(policy).toContain("script-src 'nonce-test-nonce' 'strict-dynamic'");

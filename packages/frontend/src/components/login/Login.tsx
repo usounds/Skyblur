@@ -3,8 +3,8 @@ import { useLocale } from '@/state/Locale';
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
 import { getOAuthLoginRedirectUrl } from "@/logic/oauth/redirect";
 import { AtPassportIcon } from '@atpassport/client/ui';
-import { passportOptions, stateCookieOptions } from '@/logic/oauth/atpassport';
-import { AtPassport, setAtpstateCookie, AtPassportUI } from '@atpassport/client';
+import { passportOptions } from '@/logic/oauth/atpassport';
+import { AtPassport, AtPassportUI } from '@atpassport/client';
 import { getLocalizedHref } from '@/logic/localePath';
 import { getLikelyOAuthHandleTypo, normalizeOAuthHandle } from '@/logic/oauth/handle';
 import {
@@ -300,11 +300,12 @@ export function AuthenticationTitle({ isModal = false }: { isModal?: boolean } =
                 fedcm: true,
             });
             const fallback = async () => {
-                const { url: atPassportUrl, atpstate } = passport.generateAuthUrl({
+                const loginUrl = new URL('/api/oauth/atpassport/login', apiHost);
+                loginUrl.search = new URLSearchParams({
                     redirect_uri: getRedirectUrl(),
-                });
-                setAtpstateCookie(atpstate, stateCookieOptions(apiHost));
-                window.location.assign(atPassportUrl);
+                    lang,
+                }).toString();
+                window.location.assign(loginUrl.href);
                 // リダイレクトまで待機
                 await new Promise(() => { });
                 return null;

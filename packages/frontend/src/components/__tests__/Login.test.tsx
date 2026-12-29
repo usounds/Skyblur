@@ -14,20 +14,16 @@ import { AtPassport } from "@atpassport/client";
 const passportMocks = vi.hoisted(() => ({
   isHandleAssistSupported: vi.fn(() => true),
   requestHandleAssist: vi.fn(),
-  setAtpstateCookie: vi.fn(),
-  generateAuthUrl: vi.fn(() => ({ url: "https://preview.atpassport.net/ja/authentication?test=1", atpstate: "mock-state" })),
 }));
 
 vi.mock("@atpassport/client", () => {
   class MockAtPassport {
     isHandleAssistSupported = passportMocks.isHandleAssistSupported;
     requestHandleAssist = passportMocks.requestHandleAssist;
-    generateAuthUrl = passportMocks.generateAuthUrl;
   }
 
   return {
     AtPassport: vi.fn(MockAtPassport),
-    setAtpstateCookie: passportMocks.setAtpstateCookie,
     AtPassportUI: {
       en: { title: "Login with @passport", description: "Handle input assist" },
       ja: { title: "@passportでログイン", description: "ハンドル入力アシスト" },
@@ -62,11 +58,13 @@ describe("AuthenticationTitle with FedCM support", () => {
   const originalLocation = window.location;
 
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_ATPASSPORT_URL", "");
     passportMocks.isHandleAssistSupported.mockReturnValue(true);
     passportMocks.requestHandleAssist.mockReset();
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     cleanup();
     vi.clearAllMocks();
     localStorage.clear();
@@ -121,6 +119,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     });
 
     expect(AtPassport).toHaveBeenCalledWith(expect.objectContaining({
+      baseUrl: "https://atpassport.net",
       callbackUrl: "https://skyblur.uk/api/oauth/atpassport",
       requiredParams: ["redirect_uri"],
       fedcm: true,
@@ -136,6 +135,7 @@ describe("AuthenticationTitle with FedCM support", () => {
   });
 
   it("uses the dev Skyblur callback for @passport", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ATPASSPORT_URL", "https://preview.atpassport.net");
     const user = userEvent.setup();
 
     delete (window as any).location;
@@ -156,6 +156,7 @@ describe("AuthenticationTitle with FedCM support", () => {
 
     await waitFor(() => {
       expect(AtPassport).toHaveBeenCalledWith(expect.objectContaining({
+        baseUrl: "https://preview.atpassport.net",
         callbackUrl: "https://dev.skyblur.uk/api/oauth/atpassport",
         requiredParams: ["redirect_uri"],
         fedcm: true,
@@ -197,13 +198,10 @@ describe("AuthenticationTitle with FedCM support", () => {
 
     await waitFor(() => {
       expect(passportMocks.requestHandleAssist).toHaveBeenCalledTimes(1);
-      expect(passportMocks.setAtpstateCookie).toHaveBeenCalledWith("mock-state", undefined);
-      expect(passportMocks.generateAuthUrl).toHaveBeenCalledWith(expect.objectContaining({
-        redirect_uri: expect.stringContaining("/console"),
-      }));
-      expect(assignMock).toHaveBeenCalledWith(
-        expect.stringContaining("https://preview.atpassport.net/ja/authentication"),
-      );
+      const url = new URL(assignMock.mock.calls[0][0]);
+      expect(url.origin).toBe("https://skyblur.uk");
+      expect(url.pathname).toBe("/api/oauth/atpassport/login");
+      expect(url.searchParams.get("redirect_uri")).toContain("/console");
     });
   });
 

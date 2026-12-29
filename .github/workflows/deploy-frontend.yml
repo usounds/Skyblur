@@ -108,6 +108,7 @@ jobs:
         run: pnpm exec sst deploy --stage "$DEPLOY_STAGE"
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_ATPASSPORT_URL: ${{ vars.NEXT_PUBLIC_ATPASSPORT_URL }}
       - name: Record frontend deployment result
         if: always() && steps.begin.outputs.id != ''
         working-directory: .
