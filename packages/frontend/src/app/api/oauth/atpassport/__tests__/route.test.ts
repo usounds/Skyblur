@@ -15,6 +15,8 @@ it("starts fallback login with a server-issued HttpOnly state cookie and a local
   expect(response.headers.get("set-cookie")).toContain("HttpOnly");
   expect(response.headers.get("set-cookie")).toContain(`__Host-atpstate=${url.searchParams.get("atpstate")}`);
   expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("x-frame-options")).toBe("DENY");
+  expect(response.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
 });
 
 it("supports Apps directory initiation from the configured issuer", () => {
@@ -26,6 +28,37 @@ it("supports Apps directory initiation from the configured issuer", () => {
   expect(url.origin).toBe("https://preview.atpassport.net");
   expect(url.searchParams.get("login_hint")).toBe("alice.bsky.social");
   expect(response.headers.get("set-cookie")).toContain("HttpOnly");
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("x-frame-options")).toBe("DENY");
+  expect(response.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+});
+
+it.each(["iframe", "frame", "fencedframe", "embed", "object"])("rejects embedded %s initiation requests", (dest) => {
+  vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://skyblur.uk");
+  vi.stubEnv("NEXT_PUBLIC_ATPASSPORT_URL", "https://atpassport.net");
+  const response = GET(new Request("https://skyblur.uk/api/oauth/atpassport?iss=https%3A%2F%2Fatpassport.net&login_hint=alice.bsky.social", {
+    headers: { "sec-fetch-dest": dest },
+  }));
+  expect(response.status).toBe(303);
+  expect(response.headers.get("location")).toBe("https://skyblur.uk/console?loginError=callback_failed");
+});
+
+it("rejects embedded callback requests", () => {
+  vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://skyblur.uk");
+  const url = new URL("/api/oauth/atpassport", "https://skyblur.uk");
+  url.search = new URLSearchParams({
+    username: "Alice.Bsky.Social",
+    did: "did:plc:ewvi7nxzyoun6zhxrhs64oiz",
+    pdsurl: "https://bsky.social",
+    atpstate: "abc",
+    redirect_uri: "/en",
+  }).toString();
+  const response = GET(new Request(url, {
+    headers: { cookie: "__Host-atpstate=abc", "sec-fetch-dest": "iframe" },
+  }));
+  expect(response.status).toBe(303);
+  expect(response.headers.get("location")).toBe("https://skyblur.uk/console?loginError=callback_failed");
+  expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
 });
 
 it("rejects initiation from an unconfigured issuer", () => {

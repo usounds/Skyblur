@@ -25,8 +25,8 @@ vi.mock("@atpassport/client", () => {
   return {
     AtPassport: vi.fn(MockAtPassport),
     AtPassportUI: {
-      en: { title: "Login with @passport", description: "Handle input assist" },
-      ja: { title: "@passportでログイン", description: "ハンドル入力アシスト" },
+      en: { title: "Login with atpassport", description: "Handle input assist" },
+      ja: { title: "atpassportでログイン", description: "ハンドル入力アシスト" },
     },
   };
 });
@@ -111,7 +111,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     const agreeCheckbox = screen.getByRole("checkbox");
     await user.click(agreeCheckbox);
 
-    const atPassportBtn = await screen.findByRole("button", { name: /@passport/i });
+    const atPassportBtn = await screen.findByRole("button", { name: /atpassport/i });
     await user.click(atPassportBtn);
 
     await waitFor(() => {
@@ -152,7 +152,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     renderLogin();
 
     await user.click(screen.getByRole("checkbox"));
-    await user.click(await screen.findByRole("button", { name: /@passport/i }));
+    await user.click(await screen.findByRole("button", { name: /atpassport/i }));
 
     await waitFor(() => {
       expect(AtPassport).toHaveBeenCalledWith(expect.objectContaining({
@@ -187,13 +187,13 @@ describe("AuthenticationTitle with FedCM support", () => {
 
     renderLogin();
 
-    expect(screen.getByRole("button", { name: /@passport/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /atpassport/i })).toBeInTheDocument();
     expect(screen.getByText("ハンドル入力アシスト")).toBeInTheDocument();
 
     const agreeCheckbox = screen.getByRole("checkbox");
     await user.click(agreeCheckbox);
 
-    const atPassportBtn = screen.getByRole("button", { name: /@passport/i });
+    const atPassportBtn = screen.getByRole("button", { name: /atpassport/i });
     await user.click(atPassportBtn);
 
     await waitFor(() => {
@@ -225,7 +225,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     const agreeCheckbox = screen.getByRole("checkbox");
     await user.click(agreeCheckbox);
 
-    const atPassportBtn = await screen.findByRole("button", { name: /@passport/i });
+    const atPassportBtn = await screen.findByRole("button", { name: /atpassport/i });
     await user.click(atPassportBtn);
 
     await waitFor(() => {
@@ -255,7 +255,7 @@ describe("AuthenticationTitle with FedCM support", () => {
     const agreeCheckbox = screen.getByRole("checkbox");
     await user.click(agreeCheckbox);
 
-    const atPassportBtn = await screen.findByRole("button", { name: /@passport/i });
+    const atPassportBtn = await screen.findByRole("button", { name: /atpassport/i });
     await user.click(atPassportBtn);
 
     await waitFor(() => {

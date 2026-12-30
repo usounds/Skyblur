@@ -151,7 +151,7 @@ test('Passport login can reach its IdP under the delivered CSP', async ({ page, 
   expect(connectSources).toContain('https://dev.atpassport.net');
   expect(connectSources).toContain('https://preview.atpassport.net');
   await page.getByTestId('home-start-button').click();
-  await page.getByRole('button', { name: '@passportでログイン', exact: true }).click();
+  await page.getByRole('button', { name: 'atpassportでログイン', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { passportCspProbe: { completed: boolean } }).passportCspProbe.completed)).toBe(true);
   const result = await page.evaluate(() => (window as unknown as { passportCspProbe: { urls: string[]; error: string } }).passportCspProbe);
   expect(result.urls).toHaveLength(1);

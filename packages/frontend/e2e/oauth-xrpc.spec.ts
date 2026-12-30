@@ -1069,7 +1069,7 @@ test("/console shows the login form when there is no OAuth session", async ({
   await expect(page.getByRole("button", { name: "Login", exact: true })).toBeDisabled();
   await page.getByLabel("Agree to the contents").check();
   await expect(page.getByRole("button", { name: "Login", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Login with @passport" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Login with atpassport" })).toBeEnabled();
   await expect(page.getByRole("link", { name: "Create Account" })).toBeVisible();
 });
 
@@ -3440,9 +3440,9 @@ test("/console login form shows typeahead suggestions and assists handle via atp
   await page.getByText(mockHandle).click();
   await expect(page.getByRole("combobox", { name: "Handle" })).toHaveValue(mockHandle);
 
-  await expect(page.getByRole("button", { name: "Login with @passport" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Login with atpassport" })).toBeEnabled();
   const loginRequest = page.waitForRequest(new RegExp(`/api/oauth/login\\?handle=${mockHandle}`));
-  await page.getByRole("button", { name: "Login with @passport" }).click();
+  await page.getByRole("button", { name: "Login with atpassport" }).click();
 
   const loginUrl = new URL((await loginRequest).url());
   expect(loginUrl.searchParams.get("handle")).toBe(mockHandle);
