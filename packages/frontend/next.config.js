@@ -52,6 +52,26 @@ const nextConfig = {
           },
         ],
       },
+      // OpenNext は next.config のヘッダーを Route Handler のレスポンスより優先するため、
+      // atpassport の boarding_token を含む遷移で Referer を漏らさないよう明示する。
+      {
+        source: '/api/oauth/atpassport',
+        headers: [
+          {
+            key: 'Referrer-Policy',
+            value: 'no-referrer',
+          },
+        ],
+      },
+      {
+        source: '/api/oauth/atpassport/:path*',
+        headers: [
+          {
+            key: 'Referrer-Policy',
+            value: 'no-referrer',
+          },
+        ],
+      },
     ];
   },
   ...(isE2ECoverage

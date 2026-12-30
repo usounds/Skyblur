@@ -14,7 +14,7 @@ allowBuilds:
 # Intentional 24h (1440m) release-age baseline; excluded from Semgrep's 7-day rule in .github/workflows/semgrep.yml.
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - "@atpassport/client@1.1.0-beta.3"
+  - "@atpassport/client@1.1.0-beta.4"
 overrides:
   # These plugins are validated against ESLint 10 by frontend's verify:eslint.
   eslint-plugin-import@2.32.0>eslint: ^10.17.0

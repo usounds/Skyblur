@@ -33,6 +33,53 @@ it("supports Apps directory initiation from the configured issuer", () => {
   expect(response.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
 });
 
+it("forwards a boarding token and login hint for Apps initiation without leaking it into the callback", () => {
+  vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://skyblur.uk");
+  vi.stubEnv("NEXT_PUBLIC_ATPASSPORT_URL", "https://preview.atpassport.net");
+  const boardingToken = "A".repeat(43);
+  const requestUrl = new URL("https://skyblur.uk/api/oauth/atpassport");
+  requestUrl.search = new URLSearchParams({
+    iss: "https://preview.atpassport.net",
+    login_hint: "alice.bsky.social",
+    boarding_token: boardingToken,
+  }).toString();
+  const response = GET(new Request(requestUrl));
+  const url = new URL(response.headers.get("location")!);
+  expect(response.status).toBe(302);
+  expect(url.origin).toBe("https://preview.atpassport.net");
+  expect(url.searchParams.get("login_hint")).toBe("alice.bsky.social");
+  expect(url.searchParams.get("boarding_token")).toBe(boardingToken);
+  const callbackUrl = new URL(url.searchParams.get("callback")!);
+  expect(callbackUrl.searchParams.has("boarding_token")).toBe(false);
+  expect(callbackUrl.searchParams.has("login_hint")).toBe(false);
+  expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+});
+
+it("rejects malformed or duplicate boarding tokens during initiation", () => {
+  vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://skyblur.uk");
+  vi.stubEnv("NEXT_PUBLIC_ATPASSPORT_URL", "https://preview.atpassport.net");
+  const cases: Array<Array<[string, string]>> = [
+    [["boarding_token", "A".repeat(42)]],
+    [["boarding_token", `${"A".repeat(42)}!`]],
+    [
+      ["boarding_token", "A".repeat(43)],
+      ["boarding_token", "B".repeat(43)],
+    ],
+  ];
+  for (const entries of cases) {
+    const requestUrl = new URL("https://skyblur.uk/api/oauth/atpassport");
+    const search = new URLSearchParams({
+      iss: "https://preview.atpassport.net",
+      login_hint: "alice.bsky.social",
+    });
+    for (const [key, value] of entries) search.append(key, value);
+    requestUrl.search = search.toString();
+    const response = GET(new Request(requestUrl));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("https://skyblur.uk/console?loginError=callback_failed");
+  }
+});
+
 it.each(["iframe", "frame", "fencedframe", "embed", "object"])("rejects embedded %s initiation requests", (dest) => {
   vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://skyblur.uk");
   vi.stubEnv("NEXT_PUBLIC_ATPASSPORT_URL", "https://atpassport.net");
@@ -119,7 +166,12 @@ it("returns to login on cancellation or expired state", () => {
 });
 
 it("rejects mismatched state and malformed callbacks", () => {
-  const cases: Record<string, string>[] = [{ atpstate: "wrong" }, { did: "invalid" }, { pdsurl: "" }];
+  const cases: Record<string, string>[] = [
+    { atpstate: "wrong" },
+    { did: "invalid" },
+    { pdsurl: "" },
+    { boarding_token: "A".repeat(43) },
+  ];
   for (const params of cases) {
     expect(callback(params).href).toBe("https://skyblur.uk/console?loginError=callback_failed");
   }

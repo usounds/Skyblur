@@ -40,7 +40,7 @@
     "@atcute/lexicons": "^3.0.2",
     "@atcute/oauth-node-client": "^3.2.1",
     "@atcute/tid": "^1.1.5",
-    "@atpassport/client": "1.1.0-beta.3",
+    "@atpassport/client": "1.1.0-beta.4",
     "@aws-sdk/client-dynamodb": "3.1197.0",
     "@mantine/core": "^9.9.2",
     "@mantine/hooks": "^9.9.2",

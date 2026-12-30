@@ -1,6 +1,16 @@
 import { expect, test } from './fixtures';
 import { useLoggedInOAuthMock } from './oauth-mock';
 
+test('atpassport redirects keep Referrer-Policy no-referrer', async ({ request }) => {
+  const login = await request.get('/api/oauth/atpassport/login?redirect_uri=%2Fconsole', { maxRedirects: 0 });
+  expect(login.status()).toBe(302);
+  expect(login.headers()['referrer-policy']).toBe('no-referrer');
+
+  const callback = await request.get('/api/oauth/atpassport', { maxRedirects: 0 });
+  expect(callback.status()).toBe(303);
+  expect(callback.headers()['referrer-policy']).toBe('no-referrer');
+});
+
 test('CSP covers GET and HEAD on the root redirect and localized HTML', async ({ request }) => {
   for (const method of ['get', 'head'] as const) {
     const root = await request[method]('/', { maxRedirects: 0 });
